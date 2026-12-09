@@ -1,4 +1,8 @@
-import type { Product, ProductSpec } from './types';
+import type { Product, ProductSpec, ProductCondition } from './types';
+
+export function getProductConditionLabel(condition: ProductCondition | undefined): string {
+  return condition === 'Refurbished' ? 'Ex-UK Grade A Refurbished' : condition ?? '';
+}
 
 const allowedSpecificationLabels = new Set([
   'Processor',
@@ -24,7 +28,7 @@ export function getProductDisplaySpecs(product: Product): ProductSpec[] {
     .filter((spec) => spec.value.length > 0 && !unusableValue.test(spec.value));
 
   if (!specifications.some((spec) => spec.label === 'Condition') && product.condition) {
-    specifications.push({ label: 'Condition', value: product.condition });
+    specifications.push({ label: 'Condition', value: getProductConditionLabel(product.condition) });
   }
 
   return specifications.filter((spec, index, all) => all.findIndex((item) => item.label === spec.label) === index);

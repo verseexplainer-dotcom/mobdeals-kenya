@@ -3,7 +3,7 @@ import ProductImage from './ProductImage.astro';
 import { usableProductImages } from '@lib/products/images';
 import Badge from '@components/ui/Badge.astro';
 import Button from '@components/ui/Button.astro';
-import { formatProductPrice, type ProductSummary } from '@lib/products';
+import { getProductConditionLabel, formatProductPrice, type ProductSummary } from '@lib/products';
 import { classNames } from '@lib/utils/classNames';
 
 interface Props {
@@ -46,7 +46,7 @@ const discountPercent =
     <div class="flex flex-wrap items-center gap-1.5">
       <Badge class="product-card-badge" variant={product.inStock ? 'success' : 'neutral'}>{product.inStock ? 'In stock' : 'Check availability'}</Badge>
       {product.featured && <Badge class="product-card-badge" variant="primary">Featured</Badge>}
-      {product.condition && <Badge class="product-card-badge" variant="neutral">{product.condition === 'Refurbished' ? 'Ex-UK' : product.condition}</Badge>}
+      {product.condition && <Badge class="product-card-badge" variant="neutral">{getProductConditionLabel(product.condition)}</Badge>}
     </div>
 
     <h3 class="mt-2.5 line-clamp-3 text-sm leading-snug font-bold wrap-anywhere text-on-surface sm:text-title-sm">

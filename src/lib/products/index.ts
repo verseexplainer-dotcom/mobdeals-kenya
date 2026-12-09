@@ -8,4 +8,4 @@ export type {
   ProductSummary
 } from './types';
 export { formatProductPrice } from './format';
-export { getProductDisplaySpecs, getProductDisplaySummary, productMatchesCatalogFilter } from './presentation';
+export { getProductConditionLabel, getProductDisplaySpecs, getProductDisplaySummary, productMatchesCatalogFilter } from './presentation';

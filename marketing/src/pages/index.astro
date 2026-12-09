@@ -2,7 +2,7 @@
 import '../styles/marketing.css';
 import { siteConfig } from '@config/site';
 import { homeCategories, featuredProducts } from '@data/homepage';
-import { formatProductPrice } from '@lib/products';
+import { getProductConditionLabel, formatProductPrice } from '@lib/products';
 import { stringifyJsonLd } from '@lib/seo';
 import ProductImage from '@components/product/ProductImage.astro';
 import ScrollFilm from '../components/ScrollFilm.astro';
@@ -88,7 +88,7 @@ const trust = [
       <section class="marketing-section solid" aria-labelledby="deals-title">
         <div class="wrap">
           <div class="section-heading"><div><p class="eyebrow">A few places to begin</p><h2 id="deals-title">Meet your next<br />everyday essential.</h2></div><a class="text-link" href={`${shop}/shop`}>Explore all deals ↗</a></div>
-          <div class="selected-deals">{featuredProducts.slice(0, 4).map((product) => <article class="deal"><a href={`${shop}/products/${product.slug}`} aria-label={`View ${product.name}`} class="deal-photo"><ProductImage image={product.images[0]} category={product.category} /></a><p class="eyebrow">{product.condition === 'Refurbished' ? 'Ex-UK' : product.condition} · {product.brand}</p><h3><a href={`${shop}/products/${product.slug}`}>{product.name}</a></h3><p class="deal-price">{formatProductPrice(product.price)}</p><a class="text-link" href={`${shop}/products/${product.slug}`}>View in shop ↗</a></article>)}</div>
+          <div class="selected-deals">{featuredProducts.slice(0, 4).map((product) => <article class="deal"><a href={`${shop}/products/${product.slug}`} aria-label={`View ${product.name}`} class="deal-photo"><ProductImage image={product.images[0]} category={product.category} /></a><p class="eyebrow">{getProductConditionLabel(product.condition)} · {product.brand}</p><h3><a href={`${shop}/products/${product.slug}`}>{product.name}</a></h3><p class="deal-price">{formatProductPrice(product.price)}</p><a class="text-link" href={`${shop}/products/${product.slug}`}>View in shop ↗</a></article>)}</div>
           <p class="availability-note">Confirm current price, availability and warranty with our team before payment.</p>
         </div>
       </section>

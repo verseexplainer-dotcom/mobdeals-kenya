@@ -284,7 +284,7 @@ def normalize_condition(value: object) -> str:
     normalized = ascii_text(value).casefold()
     if normalized == "brand new":
         return "New"
-    if normalized in {"used / refurbished", "used", "refurbished", "ex-uk", "ex uk"}:
+    if normalized in {"used / refurbished", "used", "refurbished", "ex-uk", "ex uk", "ex-uk grade a refurbished"}:
         return "Refurbished"
     if normalized in {"pre-owned", "pre owned"}:
         return "Pre-owned"
@@ -606,6 +606,32 @@ def ts_literal(value: object, indent: int = 0) -> str:
     return json.dumps(value, ensure_ascii=True, indent=2).replace("\n", "\n" + " " * indent)
 
 
+REFURBISHED_LABEL = "Ex-UK Grade A Refurbished"
+
+
+def normalize_refurbished_copy(product: dict[str, Any]) -> dict[str, Any]:
+    """Normalize customer copy while preserving identifiers and schema condition."""
+    if product.get("condition") != "Refurbished":
+        return product
+    text_keys = {"name", "description", "descriptionHtml", "longDescription",
+                 "seoTitle", "seoDescription", "alt", "value", "highlights"}
+    pattern = re.compile(
+        r"\b(?:ex[ -]uk grade a refurbished|used\s*/\s*refurbished|"
+        r"ex[ -]uk|refurbished|pre-owned)\b", re.IGNORECASE
+    )
+
+    def visit(value: Any, key: str = "") -> Any:
+        if isinstance(value, dict):
+            return {k: visit(v, k) for k, v in value.items()}
+        if isinstance(value, list):
+            return [visit(v, key) for v in value]
+        if isinstance(value, str) and key in text_keys:
+            return pattern.sub(REFURBISHED_LABEL, value)
+        return value
+
+    return visit(product)
+
+
 def render_products_ts(categories: list[dict[str, str]], products: list[dict[str, Any]], source: Path) -> str:
     return "\n".join(
         [
@@ -615,7 +641,7 @@ def render_products_ts(categories: list[dict[str, str]], products: list[dict[str
             f"// Generated from {source.name} and product drop images. Re-run scripts/import_mobdeals_products.py after source updates.",
             f"export const productCategories: ProductCategory[] = {ts_literal(categories)};",
             "",
-            f"const catalogProducts: Product[] = {ts_literal(products)};",
+            f"const catalogProducts: Product[] = {ts_literal([normalize_refurbished_copy(product) for product in products])};",
             "",
             "export const products: Product[] = catalogProducts.map((product) => ({",
             "  ...product,",

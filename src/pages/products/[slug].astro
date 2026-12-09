@@ -9,7 +9,7 @@ import Section from '@components/ui/Section.astro';
 import BaseLayout from '@layouts/BaseLayout.astro';
 import { getAllProducts, getCategoryBySlug, getRelatedProducts } from '@data/products';
 import { siteConfig } from '@config/site';
-import { formatProductPrice, getProductDisplaySpecs, getProductDisplaySummary } from '@lib/products';
+import { getProductConditionLabel, formatProductPrice, getProductDisplaySpecs, getProductDisplaySummary } from '@lib/products';
 import { absoluteUrl, createBreadcrumbSchema, createProductSchema, createProductSeo, stringifyJsonLd } from '@lib/seo';
 
 export function getStaticPaths() {
@@ -60,7 +60,7 @@ const breadcrumbSchema = stringifyJsonLd(createBreadcrumbSchema([
       <div class="lg:sticky lg:top-28">
         <div class="flex flex-wrap items-center gap-2">
           {product.brand && <Badge variant="neutral" size="md">{product.brand}</Badge>}
-          <Badge variant="primary" size="md">{product.condition}</Badge>
+          <Badge variant="primary" size="md">{getProductConditionLabel(product.condition)}</Badge>
           <Badge variant={product.inStock ? 'success' : 'neutral'} size="md">{product.inStock ? 'In stock' : 'Check availability'}</Badge>
         </div>
 
@@ -130,7 +130,7 @@ const breadcrumbSchema = stringifyJsonLd(createBreadcrumbSchema([
       </article>
       <article class="grid gap-3 py-6 md:grid-cols-[0.55fr_1fr] md:gap-8">
         <h2 class="text-title-md text-on-surface">Condition & Warranty</h2>
-        <p class="text-body-md text-on-surface-variant">Condition: {product.condition}. Warranty: {product.warranty}. Confirm the applicable terms before payment.</p>
+        <p class="text-body-md text-on-surface-variant">Condition: {getProductConditionLabel(product.condition)}. Warranty: {product.warranty}. Confirm the applicable terms before payment.</p>
       </article>
       <article class="grid gap-3 py-6 md:grid-cols-[0.55fr_1fr] md:gap-8">
         <h2 class="text-title-md text-on-surface">Delivery & Pickup</h2>
