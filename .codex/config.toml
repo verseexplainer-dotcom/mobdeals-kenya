@@ -1,14 +1,14 @@
 # Mobdeals project defaults.
 # Remote MCP servers are opt-in because this is a static Astro/Cloudflare site.
-
-[mcp_servers.openaiDeveloperDocs]
-enabled = false
+# Model and reasoning choices belong to the Codex model picker/user config.
+# Every MCP entry needs a command or URL, even when disabled.
+# Omit unconfigured servers rather than adding enabled-only placeholders.
 
 [mcp_servers.playwright]
-enabled = false
-
-[mcp_servers."@21st-dev/magic"]
+command = "npx"
+args = ["-y", "@playwright/mcp@latest", "--browser", "chrome", "--headless", "--isolated"]
 enabled = false
 
 [mcp_servers.21st]
+url = "https://21st.dev/api/mcp"
 enabled = false

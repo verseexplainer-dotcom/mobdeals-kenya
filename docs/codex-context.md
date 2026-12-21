@@ -1,6 +1,13 @@
 # Codex and MCP context policy
 
-This project does not require an MCP server for ordinary source edits. `supabase`, `openaiDeveloperDocs`, and `playwright` are disabled in the project config until a task needs them and each server has a valid connection configuration.
+This project does not require an MCP server for ordinary source edits. The project config disables `playwright` and `21st` with complete transport definitions. It does not define `supabase`, `openaiDeveloperDocs`, or `@21st-dev/magic`; other available servers come from the user's Codex configuration and plugins.
+
+## Configuration safety
+
+- Keep project configuration independent of model selection. Choose the model and reasoning effort through Codex; do not pin a model, provider, reasoning effort, or context/token limits in this project's config.
+- Every `[mcp_servers.<name>]` entry must have a valid `command` or `url`, including entries with `enabled = false`. An enabled-only placeholder fails workspace configuration validation before a model can respond.
+- Keep configuration repairs in the committed baseline. Stashing or restoring `.codex/config.toml` to an older invalid version can immediately stop the running task and its automatic reviewer. Inspect this file before including it in a working-tree cleanup.
+- After changing or restoring configuration, run `codex mcp list --json` from the project directory. A successful TOML parse alone does not validate MCP transports.
 
 ## Keep available, use deliberately
 
