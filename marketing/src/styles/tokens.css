@@ -1,0 +1,38 @@
+/* MobDeals theme. Tailwind utilities and authored styles use the same values. */
+@theme {
+  --font-sans: "DM Sans", sans-serif;
+  --font-display: Barlow, "Arial Narrow", sans-serif;
+  --color-ice: #f2f8fa;
+  --color-ink: #061b2b;
+  --color-muted: #475f69;
+  --color-line: #061b2b24;
+  --color-paper: #ffffff;
+  --color-brand-teal: #008384;
+  --color-brand-orange: #ff6430;
+  --color-electric-aqua: #27f2dc;
+  --color-deep-teal: #006365;
+  --color-panel-copy: #d3e6eb;
+  --color-ring: var(--color-deep-teal);
+  --radius-card: clamp(18px, 2cqw, 30px);
+  --radius-pill: 999px;
+  --spacing-gutter: 5%;
+  --spacing-grid: clamp(12px, 1.6cqw, 24px);
+  --spacing-section: clamp(32px, 4cqw, 60px);
+  --spacing-touch: 44px;
+  --text-label: clamp(11px, 1cqw, 15px);
+  --text-card: clamp(15px, 1.64cqw, 25px);
+  --text-body: clamp(14px, 1.16cqw, 18px);
+  --text-title: clamp(36px, 4.5cqw, 68px);
+}
+
+:root {
+  --gradient-page: radial-gradient(ellipse 47% 22% at 95% 4%, #bef5ef, transparent),
+    linear-gradient(125deg, var(--color-ice), #ebf3f6 62%, var(--color-paper));
+  --gradient-accent: linear-gradient(103deg, var(--color-brand-teal), var(--color-deep-teal));
+  --gradient-panel: radial-gradient(ellipse 72% 155% at 102% 0%, #084054, transparent 85%), var(--color-ink);
+  --gradient-orb: linear-gradient(135deg, #a1fff1 3%, var(--color-electric-aqua) 34%, #00b7b2 68%, var(--color-brand-teal));
+  --gradient-photo: radial-gradient(ellipse at 50% 32%, var(--color-paper), #edf5f7 77%, #e2eef1);
+  --gradient-detail: radial-gradient(ellipse at 50% 45%, var(--color-paper) 8%, #d5f5f3 60%, #79e2d8 112%);
+  --gradient-pick: linear-gradient(135deg, #e4eff1, #dcecef);
+  --gradient-stats: linear-gradient(106deg, #007576, var(--color-deep-teal), #074553);
+}

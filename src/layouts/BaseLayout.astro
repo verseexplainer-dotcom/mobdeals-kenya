@@ -1,5 +1,6 @@
 ---
 import '@styles/global.css';
+import '@styles/storefront.css';
 import { createOrganizationSchema, createSeoMeta, stringifyJsonLd, type SeoInput } from '@lib/seo';
 import { siteConfig } from '@config/site';
 import Header from '@components/navigation/Header.astro';
@@ -23,6 +24,7 @@ const {
 } = Astro.props;
 
 const pathname = Astro.url.pathname;
+const storefront = pathname === '/' || /^\/(shop|category|products|search|brands)(\/|$)/.test(pathname);
 const meta = createSeoMeta({ pathname, ...seo });
 const usesDefaultImage = meta.image === new URL(siteConfig.defaultImage, siteConfig.siteUrl).toString();
 const organizationSchema = stringifyJsonLd(createOrganizationSchema());
@@ -45,12 +47,14 @@ const organizationSchema = stringifyJsonLd(createOrganizationSchema());
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
     <meta name="apple-mobile-web-app-title" content={siteConfig.shortName} />
+    {!storefront && <>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"
       rel="stylesheet"
     />
+    </>}
     <meta property="og:site_name" content={meta.siteName} />
     <meta property="og:locale" content={meta.locale.replace('-', '_')} />
     <meta property="og:title" content={meta.title} />
@@ -72,7 +76,7 @@ const organizationSchema = stringifyJsonLd(createOrganizationSchema());
     <script is:inline type="application/ld+json" set:html={organizationSchema} />
     <slot name="head" />
   </head>
-  <body class={`min-h-screen bg-background text-on-background antialiased ${bodyClass}`}>
+  <body class={`min-h-screen bg-background text-on-background antialiased ${storefront ? 'storefront' : ''} ${bodyClass}`}>
     <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-control focus:bg-primary focus:px-4 focus:py-2 focus:text-on-primary">
       Skip to content
     </a>

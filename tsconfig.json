@@ -2,6 +2,8 @@
   "extends": "astro/tsconfigs/strict",
   "compilerOptions": {
     "baseUrl": ".",
+    "jsx": "react-jsx",
+    "jsxImportSource": "react",
     "paths": {
       "@components/*": ["src/components/*"],
       "@config/*": ["src/config/*"],
@@ -14,5 +16,5 @@
     }
   },
   "include": [".astro/types.d.ts", "**/*"],
-  "exclude": ["dist", "dist-marketing", ".marketing", "marketing"]
+  "exclude": ["output", "dist", "dist-marketing", ".marketing", "marketing"]
 }

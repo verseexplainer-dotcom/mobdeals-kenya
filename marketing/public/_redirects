@@ -8,8 +8,8 @@
 /search https://shop.mobdeals.co.ke/search 301
 /warranty https://shop.mobdeals.co.ke/warranty 301
 /delivery https://shop.mobdeals.co.ke/delivery 301
-/contact /#contact 301
-/store /#contact 301
-/business /#business 301
+/contact https://shop.mobdeals.co.ke/contact 301
+/store https://shop.mobdeals.co.ke/store 301
+/business https://shop.mobdeals.co.ke/business 301
 /blog https://shop.mobdeals.co.ke/blog 301
 /blog/* https://shop.mobdeals.co.ke/blog/:splat 301

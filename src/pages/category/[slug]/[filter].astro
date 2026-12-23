@@ -1,13 +1,6 @@
 ---
-import ProductCard from '@components/product/ProductCard.astro';
-import Breadcrumbs from '@components/navigation/Breadcrumbs.astro';
-import Badge from '@components/ui/Badge.astro';
-import Button from '@components/ui/Button.astro';
-import Grid from '@components/ui/Grid.astro';
-import Section from '@components/ui/Section.astro';
-import SectionHeading from '@components/ui/SectionHeading.astro';
+import Catalogue from '@components/product/Catalogue.astro';
 import BaseLayout from '@layouts/BaseLayout.astro';
-import { getCategoryPresentation } from '@config/catalog';
 import { categoryNavigation } from '@config/navigation';
 import { getCategoryBySlug, getProductsByCategory } from '@data/products';
 import { productMatchesCatalogFilter } from '@lib/products';
@@ -47,7 +40,6 @@ if (!category) {
   return Astro.redirect('/shop');
 }
 
-const presentation = getCategoryPresentation(category.slug);
 const categoryProducts = getProductsByCategory(category.slug);
 const filteredProducts = categoryProducts.filter((product) => productMatchesCatalogFilter(product, filter ?? ''));
 ---
@@ -60,36 +52,5 @@ const filteredProducts = categoryProducts.filter((product) => productMatchesCata
     noIndex: filteredProducts.length === 0
   }}
 >
-  <Section class="bg-surface-container-low/40" containerSize="xl" spacing="sm">
-    <Breadcrumbs items={[{ label: 'Shop', href: '/shop' }, { label: category.label, href: `/category/${category.slug}` }, { label }]} />
-    <div class="mt-10 max-w-4xl">
-      <Badge variant="accent" size="md">{category.label}</Badge>
-      <h1 class="mt-5 font-display text-display-lg-mobile text-on-surface sm:text-headline-xl">{label}</h1>
-      <p class="mt-5 max-w-2xl text-body-lg text-on-surface-variant">
-        {presentation.description}
-      </p>
-    </div>
-  </Section>
-
-  <Section containerSize="xl" spacing="sm">
-    <SectionHeading
-      eyebrow="Products"
-      title={`${label} products`}
-      description={`${filteredProducts.length} matching product${filteredProducts.length === 1 ? '' : 's'}.`}
-    />
-    {filteredProducts.length > 0 ? (
-      <Grid columns="catalog" gap="md" class="mt-8">
-        {filteredProducts.map((product) => <ProductCard product={product} />)}
-      </Grid>
-    ) : (
-      <div class="mt-8 rounded-card border border-ses-line bg-surface-container-lowest p-7">
-        <h2 class="text-title-md text-on-surface">No matching products found</h2>
-        <p class="mt-2 text-body-md text-on-surface-variant">Browse all {category.label.toLowerCase()} or contact us for help.</p>
-      </div>
-    )}
-    <div class="mt-8 flex flex-wrap gap-3">
-      <Button href={`/category/${category.slug}`} variant="secondary">Shop all {category.label}</Button>
-      <Button href="/contact" variant="secondary">Ask about {label}</Button>
-    </div>
-  </Section>
+  <Catalogue products={filteredProducts} category={category} filterLabel={label} />
 </BaseLayout>

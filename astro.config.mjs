@@ -2,12 +2,14 @@
 import { defineConfig } from 'astro/config';
 import { fileURLToPath } from 'node:url';
 
+import react from '@astrojs/react';
 import tailwindcss from '@tailwindcss/vite';
 
 // https://astro.build/config
 export default defineConfig({
   site: 'https://shop.mobdeals.co.ke',
   output: 'static',
+  integrations: [react()],
   trailingSlash: 'never',
   vite: {
     plugins: [tailwindcss()],

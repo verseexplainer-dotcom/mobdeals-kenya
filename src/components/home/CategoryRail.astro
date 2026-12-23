@@ -1,0 +1,19 @@
+---
+import { homeCategories } from '@data/homepage';
+---
+<nav aria-label="Shop by category" class="rail">
+  {homeCategories.map(({ label, href, image }) => (
+    <a href={href}>
+      <img src={image.src.includes('teal-orange-v2') ? image.src.replace('.webp', '-400.webp') : image.src}
+        alt="" width="100" height="100" loading="lazy" decoding="async" />
+      {label === 'Desktop Computers' ? 'Desktops' : label}
+    </a>
+  ))}
+</nav>
+<style>
+  .rail { display: flex; gap: .6rem; justify-content: space-between; overflow-x: auto; scroll-snap-type: x proximity; padding-block: .25rem .8rem; scrollbar-width: thin; scrollbar-color: #9ccacc transparent; }
+  a { display: grid; justify-items: center; align-content: start; gap: .65rem; min-width: 5.4rem; font-size: clamp(.78rem,1.1vw,.96rem); font-weight: 650; scroll-snap-align: start; }
+  img { width: clamp(4.6rem,7vw,6.5rem); border-radius: 50%; aspect-ratio: 1; object-fit: cover; border: 3px solid white; box-shadow: 0 0 0 1px #d9e8eb; transition: box-shadow .2s, transform .2s; }
+  a:hover img { box-shadow: 0 0 0 2px #008384; transform: scale(.96); }
+  a:focus-visible { outline-offset: -2px; }
+</style>

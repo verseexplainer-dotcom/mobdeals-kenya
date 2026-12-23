@@ -10,10 +10,10 @@ import Container from '@components/ui/Container.astro';
       <div>
         <a href="/" class="inline-flex items-center" aria-label={`${siteConfig.name} home`}>
           <img
-            src={siteConfig.logo}
+            src="/images/landing/mobdeals.webp"
             alt={siteConfig.name}
-            width="1200"
-            height="292"
+            width="480"
+            height="117"
             class="h-14 w-auto max-w-[16rem] object-contain"
             loading="lazy"
             decoding="async"
@@ -28,7 +28,7 @@ import Container from '@components/ui/Container.astro';
         </a>
       </div>
 
-      <nav aria-label="Footer navigation" class="grid gap-8 sm:grid-cols-2 xl:grid-cols-4">
+      <nav aria-label="Footer navigation" class="grid grid-cols-2 gap-x-4 gap-y-8 xl:grid-cols-4">
         {footerNavigation.map((group) => (
           <section>
             <h2 class="text-label-md text-on-surface">{group.title}</h2>

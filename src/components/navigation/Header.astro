@@ -8,12 +8,12 @@ import SearchBar from './SearchBar.astro';
 ---
 
 <header id="site-header" class="sticky top-0 z-40 border-b border-transparent bg-background/75 backdrop-blur-xl transition-[background-color,border-color,box-shadow] duration-200 data-[scrolled=true]:border-ses-line data-[scrolled=true]:bg-background/95 data-[scrolled=true]:shadow-xs">
-  <div class="border-b border-ses-line bg-surface-container-lowest text-on-surface">
-    <Container size="xl" class="flex min-h-11 items-center justify-center gap-4 py-2 text-center text-[0.68rem] font-semibold leading-4 sm:text-label-xs lg:justify-between lg:text-left">
-      <p>Fast Nairobi Delivery • Countrywide Delivery • Business Quotes Available</p>
+  <div class="bg-[#061b2b] text-white">
+    <Container size="xl" class="flex min-h-9 items-center justify-center gap-4 py-2 text-center text-[0.68rem] font-semibold leading-4 sm:text-label-xs lg:justify-between lg:text-left">
+      <p>Nairobi CBD pickup &nbsp; · &nbsp; Delivery across Kenya</p>
       <nav aria-label="Support links" class="hidden items-center gap-4 lg:flex">
         {supportNavigation.map((item) => (
-          <a href={item.href} class="text-on-surface-variant hover:text-tertiary">
+          <a href={item.href} class="text-[#d3e6eb] hover:text-[#27f2dc]">
             {item.label}
           </a>
         ))}
@@ -21,34 +21,34 @@ import SearchBar from './SearchBar.astro';
     </Container>
   </div>
 
-  <Container size="xl" class="flex min-h-16 items-center gap-3 lg:gap-5">
+  <Container size="xl" class="flex min-h-[4.5rem] items-center gap-2 sm:gap-4 lg:gap-6">
     <MobileMenu />
 
     <a href="/" class="flex shrink-0 items-center rounded-control focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ses-accent" aria-label={`${siteConfig.name} home`}>
       <img
-        src={siteConfig.logo}
+        src="/images/landing/mobdeals.webp"
         alt={siteConfig.name}
-        width="1200"
-        height="292"
-        class="h-10 w-auto max-w-[8.75rem] object-contain sm:max-w-[12rem]"
+        width="480"
+        height="117"
+        class="store-logo"
         loading="eager"
         decoding="async"
       />
     </a>
 
-    <nav aria-label="Primary navigation" class="hidden items-center gap-0.5 xl:flex">
+    <nav aria-label="Primary navigation" class="hidden items-center gap-0.5 xl:mx-auto xl:flex">
       <MegaMenu />
       {primaryNavigation.map((item) => (
-        <a href={item.href} class="rounded-control px-2.5 py-2 text-label-md text-on-surface hover:bg-white/8 hover:text-tertiary">
+        <a href={item.href} class="rounded-control px-2 py-3 text-label-md text-on-surface hover:bg-white/8 hover:text-tertiary">
           {item.label}
         </a>
       ))}
     </nav>
 
-    <SearchBar id="header-search" class="ml-auto hidden max-w-[20rem] md:block xl:hidden 2xl:block 2xl:max-w-[18rem]" compact />
+    <SearchBar id="header-search" class="ml-auto hidden max-w-[20rem] md:block xl:hidden 2xl:block 2xl:max-w-[15rem]" placeholder="Search devices" compact />
 
-    <div class="ml-auto flex items-center gap-2 md:ml-0">
-      <a href="/search" class="hidden size-11 items-center justify-center rounded-control border border-ses-line bg-white/8 text-on-surface shadow-xs hover:border-tertiary hover:text-tertiary xl:inline-flex 2xl:hidden" aria-label="Search products">
+    <div class="ml-auto flex items-center gap-2 md:ml-0 xl:ml-auto 2xl:ml-0">
+      <a href="/search" class="inline-flex size-11 items-center justify-center rounded-control border border-ses-line bg-white/8 text-on-surface shadow-xs hover:border-tertiary hover:text-tertiary md:hidden xl:inline-flex 2xl:hidden" aria-label="Search products">
         <svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <circle cx="11" cy="11" r="7"></circle>
           <path d="m20 20-3.5-3.5"></path>

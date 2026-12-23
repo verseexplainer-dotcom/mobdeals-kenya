@@ -1,0 +1,163 @@
+---
+import { Laptop, Monitor, Printer, ArrowRight } from 'lucide-react';
+import { getProductsByCategory } from '@data/products';
+import StoreServices from './StoreServices.astro';
+
+const slides = [
+  { id: 'laptops', icon: Laptop, label: 'Laptops', title: 'Find your', accent: 'next laptop.',
+    copy: 'Compare new and refurbished laptops for work, study and gaming across Kenya.' },
+  { id: 'desktops', icon: Monitor, label: 'Desktops', title: 'Make room', accent: 'for work.',
+    copy: 'Set up a dedicated desk for your home office or equip your team in Nairobi.' },
+  { id: 'printers', icon: Printer, label: 'Printers', title: 'From screen', accent: 'to paper.',
+    copy: 'Choose a printer for school assignments, client proposals and everyday office documents.' }
+].map(slide => {
+  const prices = getProductsByCategory(slide.id).filter(item => item.inStock).map(item => item.price.amount);
+  return { ...slide, startingPrice: prices.length ? Math.min(...prices).toLocaleString('en-KE') : null };
+});
+---
+
+<section class="studio-hero" aria-label="Shop by device" data-home-hero>
+  <div aria-live="polite">
+    {slides.map(({ id, label, title, accent, copy, startingPrice }, index) => (
+      <article data-hero-slide={id} hidden={index !== 0}>
+        <img
+          src={`/images/home/mobdeals-${id}-1774.webp`}
+          srcset={`/images/home/mobdeals-${id}-900.webp 900w, /images/home/mobdeals-${id}-1774.webp 1774w`}
+          sizes="(max-width: 759px) 155vw, (max-width: 1600px) 92vw, 1500px"
+          alt="" width="1774" height="887"
+          loading={index ? 'lazy' : 'eager'} fetchpriority={index ? 'low' : 'high'}
+        />
+        <div class="intro">
+          <p class="eyebrow">{label}{startingPrice && ` from KSh ${startingPrice}`}</p>
+          <h1>{title} <em>{accent}</em></h1>
+          <p class="summary">{copy}</p>
+          <a href={`/category/${id}`}>Shop {id} <ArrowRight size={20} aria-hidden="true" /></a>
+        </div>
+      </article>
+    ))}
+  </div>
+  <div class="devices" role="group" aria-label="Choose featured category">
+    {slides.map(({id, label, icon: Icon}, index) => (
+      <button type="button" data-hero-control={id} aria-pressed={index === 0 ? 'true' : 'false'}>
+        <span><Icon size={22} aria-hidden="true" /></span>{label}
+      </button>
+    ))}
+  </div>
+
+</section>
+<div class="benefits"><div class="container-xl"><StoreServices /></div></div>
+
+<script>
+  document.querySelectorAll('[data-home-hero]').forEach((hero) => {
+    const controls = hero.querySelectorAll<HTMLButtonElement>('[data-hero-control]');
+    const slides = hero.querySelectorAll<HTMLElement>('[data-hero-slide]');
+    controls.forEach((button) => button.addEventListener('click', () => {
+      slides.forEach(slide => slide.hidden = slide.dataset.heroSlide !== button.dataset.heroControl);
+      controls.forEach(control => control.setAttribute('aria-pressed', String(control === button)));
+    }));
+  });
+</script>
+
+<style>
+  .benefits { background: #030609; padding-bottom: 1.6rem; }
+  .benefits :global(.service-links) { background: #151719; border: 1px solid #ffffff20; }
+  .studio-hero :is(button,a) { cursor: pointer; }
+  article[hidden] { display: none; }
+
+  .studio-hero {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    background: #030609;
+    color: white;
+    --edge: max(5%, (100% - 1380px) / 2);
+  }
+  article { position: relative; padding: 2.5rem var(--edge) min(74vw, 23rem); }
+  article img {
+    position: absolute;
+    z-index: -1;
+    width: min(156%, 50rem);
+    max-width: none;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-59%);
+    mask-image: linear-gradient(transparent, black 16%, black 86%, transparent);
+  }
+  .intro { text-align: center; }
+  .eyebrow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .8rem;
+    font-size: .68rem;
+    letter-spacing: .16em;
+    font-weight: 700;
+    color: #70f1df;
+    text-transform: uppercase;
+  }
+  .eyebrow::before { content: ''; width: 2rem; height: 1px; background: currentColor; }
+  h1 { color: white; font-size: clamp(2.85rem, 12vw, 4rem); font-weight: 700; line-height: 1; letter-spacing: -.06em; margin-block: .9rem; }
+  em { display: block; font-family: Georgia, 'Times New Roman', serif; font-weight: 400; font-size: 1.1em; line-height: .96; letter-spacing: -.05em; }
+  .summary { max-width: 23rem; margin: auto; font-size: .92rem; line-height: 1.55; color: #d2d2d2; }
+  .intro a {
+    display: inline-flex;
+    align-items: center;
+    gap: 1.4rem;
+    padding: .85rem 1.55rem;
+    margin-top: 1.25rem;
+    border-radius: 999px;
+    color: #141414;
+    background: #ff6430;
+    font-size: .92rem;
+    font-weight: 800;
+  }
+  .intro a:hover { background: #efe4d5; }
+  .devices { display: flex; justify-content: center; gap: .5rem; margin: -1rem auto 1.3rem; position: relative; }
+  .devices button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .4rem;
+    color: #ddd;
+    font-size: .74rem;
+    font-weight: 600;
+    min-height: 44px;
+    border-radius: 2rem;
+    padding: .4rem .6rem;
+  }
+  .devices span { display: grid; place-items: center; }
+  .devices button[aria-pressed="true"] { color: #151515; background: white; }
+  .studio-hero :is(a, button):focus-visible { outline: 2px solid white; outline-offset: 3px; }
+  @media (max-width: 360px) {
+    .devices { gap: 0; }
+    .devices button { padding-inline: .45rem; font-size: .71rem; }
+  }
+  @media (min-width: 760px) {
+    article { padding-block: 2.5rem; min-height: clamp(30rem, 40.5vw, 41rem); }
+    article:not([hidden]) { display: flex; align-items: center; }
+    article img {
+      width: min(84%, 88rem);
+      height: auto;
+      left: 55%;
+      transform: translate(-50%, -50%);
+      top: 50%;
+      bottom: auto;
+      mask-image: linear-gradient(90deg,transparent,black 25%,black 88%, transparent), linear-gradient(transparent,black 12%,black 86%,transparent);
+      mask-composite: intersect;
+    }
+    .intro { text-align: left; }
+    .eyebrow { justify-content: start; font-size: clamp(.65rem,.85vw,.8rem); }
+    h1 { font-size: clamp(2.8rem, 5.55vw, 5.75rem); margin-block: 1.25rem; }
+    .summary { margin: 0; max-width: min(31vw, 24rem); font-size: clamp(.9rem,1.25vw,1.14rem); }
+    .intro a { margin-top: clamp(1.25rem, 2vw, 2rem); padding: .95rem 1.75rem; gap: 1.8rem; font-size: 1rem; }
+    .devices { position: absolute; right: var(--edge); top: 50%; transform: translateY(-50%); flex-direction: column; margin: 0; gap: clamp(.75rem,1.5vw,1.65rem); }
+    .devices button { flex-direction: column; font-size: .78rem; padding: 0; gap: .4rem; }
+    .devices span { border: 1px solid #ffffff55; border-radius: 50%; width: clamp(46px, 3.8vw, 60px); aspect-ratio: 1; background: #ffffff0a; }
+    .devices button[aria-pressed="true"] { color: white; background: none; }
+    .devices button[aria-pressed="true"] span, .devices button:hover span { color: #161616; background: white; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    article:not([hidden]) img { animation: reveal .4s ease-out; }
+    @keyframes reveal { from { opacity: .45; } }
+  }
+</style>

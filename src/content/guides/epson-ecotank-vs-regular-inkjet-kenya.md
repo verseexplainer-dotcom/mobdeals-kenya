@@ -1,5 +1,5 @@
 ---
-title: Epson EcoTank vs Regular Inkjet Printers: Which Saves You More?
+title: "Epson EcoTank vs Regular Inkjet Printers: Which Saves You More?"
 description: EcoTank or standard inkjet — which printer is cheaper to run in Kenya? We break down upfront cost, ink costs and long-term savings so you can make the right call.
 publishedAt: 2026-11-24
 draft: false

@@ -58,3 +58,9 @@ export function productMatchesCatalogFilter(product: Product, filter: string): b
 
   return haystack.includes(normalizedFilter);
 }
+
+// Keep the model readable when the catalogue title also contains a full spec list.
+export function getModelName(name: string): string {
+  const model = name.split(/\s+\||\s+(?:Intel (?:Core|Celeron|Pentium|Xeon)|AMD Ryzen|Ex-UK Grade A Refurbished|Brand New)\b/i)[0].trim();
+  return model.length >= 5 ? model : name;
+}

@@ -1,10 +1,5 @@
 ---
-import ProductCard from '@components/product/ProductCard.astro';
-import Breadcrumbs from '@components/navigation/Breadcrumbs.astro';
-import Badge from '@components/ui/Badge.astro';
-import Grid from '@components/ui/Grid.astro';
-import Section from '@components/ui/Section.astro';
-import SectionHeading from '@components/ui/SectionHeading.astro';
+import Catalogue from '@components/product/Catalogue.astro';
 import BaseLayout from '@layouts/BaseLayout.astro';
 import { getProductsByCategory, productCategories } from '@data/products';
 import { getCategoryPresentation } from '@config/catalog';
@@ -34,33 +29,5 @@ const itemListSchema = stringifyJsonLd(createItemListSchema(products, `/category
   <script is:inline slot="head" type="application/ld+json" set:html={breadcrumbSchema} />
   <script is:inline slot="head" type="application/ld+json" set:html={itemListSchema} />
 
-  <Section class="bg-surface-container-low/40" containerSize="xl" spacing="sm">
-    <Breadcrumbs items={[{ label: 'Shop', href: '/shop' }, { label: category.label }]} />
-    <div class="mt-8 max-w-4xl">
-        <Badge variant="accent" size="md">{presentation.eyebrow}</Badge>
-        <h1 class="mt-5 max-w-3xl font-display text-display-lg-mobile text-on-surface sm:text-headline-xl lg:text-display-lg">
-          {category.label}
-        </h1>
-        <p class="mt-5 max-w-2xl text-body-lg text-on-surface-variant">{presentation.description}</p>
-    </div>
-  </Section>
-
-  <Section containerSize="xl" spacing="sm" ariaLabelledby="category-products-title">
-    <SectionHeading
-      id="category-products-title"
-      eyebrow="Products"
-      title={`Shop ${category.label.toLowerCase()}`}
-      description={`${products.length} product${products.length === 1 ? '' : 's'} available to compare by price, condition and specifications.`}
-    />
-    {products.length > 0 ? (
-      <Grid columns="catalog" gap="md" class="mt-8">
-        {products.map((product) => <ProductCard product={product} />)}
-      </Grid>
-    ) : (
-      <div class="mt-8 rounded-card border border-ses-line bg-surface-container-lowest/70 p-8">
-        <h2 class="text-title-md text-on-surface">No products in this category yet</h2>
-        <p class="mt-2 text-body-md text-on-surface-variant">Contact our team and we will help you find an alternative.</p>
-      </div>
-    )}
-  </Section>
+  <Catalogue products={products} category={category} />
 </BaseLayout>

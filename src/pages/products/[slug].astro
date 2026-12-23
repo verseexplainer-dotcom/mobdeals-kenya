@@ -3,9 +3,8 @@ import ProductGallery from '@components/product/ProductGallery.astro';
 import ProductSpecsTable from '@components/product/ProductSpecsTable.astro';
 import RelatedProducts from '@components/product/RelatedProducts.astro';
 import Breadcrumbs from '@components/navigation/Breadcrumbs.astro';
-import Badge from '@components/ui/Badge.astro';
-import Button from '@components/ui/Button.astro';
-import Section from '@components/ui/Section.astro';
+import { getModelName } from '@lib/products/presentation';
+import StoreServices from '@components/home/StoreServices.astro';
 import BaseLayout from '@layouts/BaseLayout.astro';
 import { getAllProducts, getCategoryBySlug, getRelatedProducts } from '@data/products';
 import { siteConfig } from '@config/site';
@@ -26,7 +25,10 @@ const category = getCategoryBySlug(product.category);
 const relatedProducts = getRelatedProducts(product);
 const displaySpecs = getProductDisplaySpecs(product);
 const productSummary = getProductDisplaySummary(product);
-const productDetailsHtml = product.descriptionHtml?.trim();
+const model = getModelName(product.name);
+const highlights = displaySpecs.filter(spec => spec.label !== 'Condition').slice(0, 4);
+const previous = product.price.compareAtAmount;
+const productDetailsHtml = product.descriptionHtml?.trim().replaceAll('href="#"', 'href="/blog"');
 const productUrl = absoluteUrl(`/products/${product.slug}`) ?? `/products/${product.slug}`;
 const whatsappMessage = encodeURIComponent(`Hi MobDeals Kenya, I would like to order ${product.name} (${formatProductPrice(product.price)}). Product link: ${productUrl}`);
 const whatsappHref = `https://wa.me/${siteConfig.whatsappNumber}?text=${whatsappMessage}`;
@@ -48,107 +50,119 @@ const breadcrumbSchema = stringifyJsonLd(createBreadcrumbSchema([
 ]));
 ---
 
-<BaseLayout seo={createProductSeo(product, catalog)} mainClass="pb-20 lg:pb-0">
+<BaseLayout seo={createProductSeo(product, catalog)}>
   <script is:inline slot="head" type="application/ld+json" set:html={productSchema} />
   <script is:inline slot="head" type="application/ld+json" set:html={breadcrumbSchema} />
 
-  <Section class="bg-surface-container-low/35" containerSize="xl" spacing="sm">
-    <Breadcrumbs items={[{ label: 'Shop', href: '/shop' }, { label: category?.label ?? product.category, href: `/category/${product.category}` }, { label: product.name }]} />
-    <div class="mt-8 grid gap-9 lg:grid-cols-[0.95fr_1.05fr] lg:items-start">
+  <div class="container-xl detail-page">
+    <Breadcrumbs items={[{ label: 'Shop', href: '/shop' }, { label: category?.label ?? product.category, href: '/category/' + product.category }, { label: model }]} />
+    <section class="product-overview" aria-labelledby="device-title">
       <ProductGallery product={product} />
-
-      <div class="lg:sticky lg:top-28">
-        <div class="flex flex-wrap items-center gap-2">
-          {product.brand && <Badge variant="neutral" size="md">{product.brand}</Badge>}
-          <Badge variant="primary" size="md">{getProductConditionLabel(product.condition)}</Badge>
-          <Badge variant={product.inStock ? 'success' : 'neutral'} size="md">{product.inStock ? 'In stock' : 'Check availability'}</Badge>
+      <div class="purchase">
+        <div class="flex flex-wrap items-center gap-3">
+          <span class="condition">{getProductConditionLabel(product.condition)}</span>
+          <span class="stock">{product.inStock ? 'In stock' : 'Check availability'}</span>
         </div>
-
-        <h1
-          class="mt-5 font-display text-display-lg-mobile text-on-surface sm:text-headline-xl lg:text-[2.75rem] lg:leading-[1.1]"
-          data-analytics-product
-          data-item-id={product.id}
-          data-item-name={product.name}
-          data-item-brand={product.brand ?? ''}
-          data-item-category={category?.slug ?? product.category}
-          data-item-price={product.price.amount}
-        >{product.name}</h1>
-
-        <div class="mt-7 border-y border-ses-line py-5">
-          <p class="text-label-xs uppercase text-ses-accent">Price</p>
-          <p class="mt-2 font-display text-headline-xl text-on-surface">{formatProductPrice(product.price)}</p>
-          {product.price.compareAtAmount && (
-            <p class="text-body-sm text-on-surface-variant line-through">{formatProductPrice({ amount: product.price.compareAtAmount, currency: product.price.currency })}</p>
-          )}
-          <p class="mt-3 text-body-sm text-on-surface-variant">{product.availabilityNote}</p>
+        <h1 id="device-title" data-analytics-product
+          data-item-id={product.id} data-item-name={product.name} data-item-brand={product.brand ?? ''}
+          data-item-category={category?.slug ?? product.category} data-item-price={product.price.amount}>
+          {model}
+        </h1>
+        {highlights.length > 0 && <p class="highlights">{highlights.map(spec => spec.value).join(' · ')}</p>}
+        <div class="pricing">
+          <strong>{formatProductPrice(product.price)}</strong>
+          {previous && previous > product.price.amount && <>
+            <del>{formatProductPrice({ amount: previous, currency: product.price.currency })}</del>
+            <span>Save {formatProductPrice({ amount: previous - product.price.amount, currency: product.price.currency })}</span>
+          </>}
         </div>
-
-        <ul class="mt-6 grid gap-px overflow-hidden rounded-card border border-ses-line bg-ses-line sm:grid-cols-2" aria-label="Purchase support">
-          {['Warranty information available', 'Nairobi pickup available', 'Countrywide delivery', 'WhatsApp support'].map((item) => (
-            <li class="flex min-h-12 items-center gap-2 bg-surface-container-lowest px-3 text-body-sm text-on-surface">
-              <span class="size-2 shrink-0 rounded-full bg-secondary" aria-hidden="true"></span>{item}
-            </li>
-          ))}
-        </ul>
-
-        <div class="mt-6 grid gap-3 sm:grid-cols-2">
-          <button type="button" class="inline-flex min-h-12 w-full items-center justify-center rounded-control bg-primary px-6 text-body-md font-semibold text-on-primary transition hover:-translate-y-0.5 hover:bg-primary-container" data-cart-add data-cart-product={JSON.stringify(cartProduct)} aria-label={`Add ${product.name} to cart`}>
-            ADD TO CART
-          </button>
-          <Button href={whatsappHref} variant="whatsapp" size="lg" target="_blank" class="w-full">ORDER ON WHATSAPP</Button>
+        <p class="note">{product.availabilityNote}</p>
+        <div class="purchase-actions">
+          <button type="button" data-cart-add data-cart-product={JSON.stringify(cartProduct)} aria-label={`Add ${product.name} to cart`}>Add to cart</button>
+          <a href={whatsappHref} target="_blank" rel="noreferrer">Order on WhatsApp ↗</a>
         </div>
-        <div class="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-body-sm text-on-surface-variant">
-          <a href="/cart" class="hover:text-ses-accent">View cart</a>
-          <a href="/contact" class="hover:text-ses-accent">Talk to support</a>
+        <div class="flex justify-between gap-4">
+          <a href="/cart" class="store-link">View cart →</a>
+          <a href="/contact" class="store-link">Talk to support ↗</a>
+        </div>
+        <div class="terms">
+          <div><strong>Warranty</strong><a href="/warranty">{product.warranty} ↗</a></div>
+          <div><strong>Pickup</strong><a href="/store">Moi Avenue, Nairobi ↗</a></div>
+          <div><strong>Delivery</strong><a href="/delivery">Across Kenya ↗</a></div>
         </div>
       </div>
-    </div>
-  </Section>
-
-  <Section containerSize="xl" spacing="sm" ariaLabelledby="key-specifications-title">
-    <div class="grid gap-8 lg:grid-cols-[0.7fr_1fr]">
+    </section>
+    <StoreServices />
+    <section class="information" aria-labelledby="key-specifications-title">
       <div>
-        <p class="text-label-xs uppercase text-ses-accent">Product Information</p>
-        <h2 id="key-specifications-title" class="mt-3 font-display text-headline-lg text-on-surface">Key Specifications</h2>
+        <h2 id="key-specifications-title" class="store-title">Specifications</h2>
+        <ProductSpecsTable specs={displaySpecs} />
       </div>
-      <ProductSpecsTable specs={displaySpecs} />
-    </div>
-  </Section>
-
-  <Section class="bg-surface-container-low/35" containerSize="xl" spacing="sm" ariaLabel="Product information">
-    <div class="divide-y divide-ses-line border-y border-ses-line">
-      <article class="grid gap-3 py-6 md:grid-cols-[0.55fr_1fr] md:gap-8">
-        <h2 class="text-title-md text-on-surface">Product Details</h2>
-        {productDetailsHtml ? (
-          <div
-            class="text-body-md text-on-surface-variant [&_a]:font-semibold [&_a]:text-ses-accent [&_a]:underline-offset-4 [&_a:hover]:underline [&_h3]:mt-7 [&_h3]:font-display [&_h3]:text-title-md [&_h3]:text-on-surface [&_li]:ml-5 [&_li]:list-disc [&_li]:pl-1 [&_p]:mt-4 [&_ul]:mt-4 [&_ul]:space-y-2"
-            set:html={productDetailsHtml}
-          />
-        ) : (
-          <p class="text-body-md text-on-surface-variant">{product.longDescription ?? product.description ?? productSummary}</p>
-        )}
-      </article>
-      <article class="grid gap-3 py-6 md:grid-cols-[0.55fr_1fr] md:gap-8">
-        <h2 class="text-title-md text-on-surface">Condition & Warranty</h2>
-        <p class="text-body-md text-on-surface-variant">Condition: {getProductConditionLabel(product.condition)}. Warranty: {product.warranty}. Confirm the applicable terms before payment.</p>
-      </article>
-      <article class="grid gap-3 py-6 md:grid-cols-[0.55fr_1fr] md:gap-8">
-        <h2 class="text-title-md text-on-surface">Delivery & Pickup</h2>
-        <p class="text-body-md text-on-surface-variant">Nairobi store pickup, local delivery and countrywide delivery can be arranged after the order and destination are confirmed.</p>
-      </article>
-    </div>
-  </Section>
-
-  <RelatedProducts products={relatedProducts} />
-
-  <div class="fixed inset-x-0 bottom-0 z-40 border-t border-ses-line bg-background/96 px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 shadow-ambient backdrop-blur lg:hidden" aria-label="Mobile purchase actions">
-    <div class="mx-auto grid w-full max-w-[32rem] grid-cols-2 gap-2">
-      <button type="button" class="inline-flex min-h-12 min-w-0 items-center justify-center whitespace-nowrap rounded-control bg-primary px-2 text-[0.72rem] font-semibold text-on-primary sm:px-3 sm:text-label-md" data-cart-add data-cart-product={JSON.stringify(cartProduct)} aria-label={`Add ${product.name} to cart`}>
-        ADD TO CART
-      </button>
-      <a href={whatsappHref} target="_blank" rel="noreferrer" class="inline-flex min-h-12 min-w-0 items-center justify-center whitespace-nowrap rounded-control bg-whatsapp px-2 text-center text-[0.72rem] font-semibold text-on-secondary sm:px-3 sm:text-label-md">
-        ORDER ON WHATSAPP
-      </a>
-    </div>
+      <div class="details">
+        <h2 class="store-title">About this product</h2>
+        <details>
+          <summary>Product details</summary>
+          {productDetailsHtml ? (
+            <div class="description" set:html={productDetailsHtml} />
+          ) : (
+            <p>{product.longDescription ?? product.description ?? productSummary}</p>
+          )}
+        </details>
+        <details>
+          <summary>Condition &amp; warranty</summary>
+          <p>{getProductConditionLabel(product.condition)} · {product.warranty}. Confirm the applicable terms with our team before payment.</p>
+        </details>
+        <details>
+          <summary>Delivery &amp; pickup</summary>
+          <p>Collect your order from our Nairobi CBD store or arrange delivery across Kenya. Our team will confirm the cost and timing for your destination.</p>
+        </details>
+      </div>
+    </section>
   </div>
+  <RelatedProducts products={relatedProducts} />
 </BaseLayout>
+<style>
+  .detail-page { padding-top: 1.2rem; }
+  .product-overview, .information { display: grid; grid-template-columns: minmax(0,1fr); gap: 2rem; margin: 1.5rem 0 2.5rem; }
+  .purchase { min-width: 0; }
+  .condition, .stock, .pricing span { font-size: .8rem; font-weight: 650; }
+  .condition { background: #061b2b; color: white; padding: .4rem .85rem; border-radius: 99px; }
+  .stock { color: #006365; }
+  .stock::before { content: ''; display: inline-block; width: .5rem; height: .5rem; margin-right: .45rem; background: #00a889; border-radius: 100%; }
+  h1 { margin-block: 1rem .7rem; font-size: clamp(2.1rem,3.6vw,3.75rem); font-weight: 720; line-height: 1.06; letter-spacing: -.047em; overflow-wrap: anywhere; text-wrap: balance; }
+  .highlights { color: #475f69; font-size: clamp(.94rem,1.4vw,1.1rem); }
+  .pricing { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem .85rem; margin-top: 1.35rem; }
+  .pricing strong { font-size: clamp(1.75rem,2.7vw,2.35rem); line-height: 1.25; color: #006365; letter-spacing: -.035em; }
+  .pricing del, .note { color: #475f69; }
+  .pricing span { padding: .25rem .6rem; border-radius: 99px; background: #c4f6ea; color: #005b56; }
+  .note { font-size: .85rem; margin-top: .6rem; }
+  .purchase-actions { display: grid; grid-template-columns: 1fr 1.2fr; align-items: stretch; gap: .6rem; margin: 1.5rem 0 .25rem; }
+  .purchase-actions > * { cursor: pointer; display: grid; place-items: center; min-height: 52px; text-align: center; padding: .55rem .3rem; font-size: clamp(.76rem,1.2vw,.98rem); line-height: 1.3; border-radius: 999px; font-weight: 720; background: #ff6430; color: #061b2b; }
+  .purchase-actions a { background: #061b2b; color: white; }
+  .purchase-actions > :hover { background: #006365; color: white; }
+  .terms { border-top: 1px solid #cddfe6; margin-top: .8rem; padding-top: .8rem; }
+  .terms div { display: flex; justify-content: space-between; gap: .8rem; align-items: center; min-height: 44px; font-size: .89rem; }
+  .terms a { color: #475f69; text-align: right; }
+  .terms a:hover { text-decoration: underline; }
+  .information { margin: 3rem 0 0; }
+  .information h2 { font-size: clamp(1.6rem,2.5vw,2rem); margin-bottom: 1.5rem; }
+  .information > div { min-width: 0; overflow-wrap: anywhere; }
+  details { border-bottom: 1px solid #cddfe6; }
+  summary { display: flex; gap: 1rem; align-items: center; justify-content: space-between; padding-block: 1rem; font-size: 1.05rem; font-weight: 650; cursor: pointer; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: '+'; font-size: 1.4rem; color: #006365; }
+  details[open] summary::after { content: '−'; }
+  details p, .description { line-height: 1.7; padding-bottom: 1.5rem; color: #475f69; }
+  .description :global(h3) { margin: 1.3rem 0 .4rem; font-weight: 700; color: #061b2b; }
+  .description :global(ul) { list-style: disc; padding-left: 1.2rem; }
+  .description :global(a) { color: #006365; text-decoration: underline; }
+  @media(max-width: 899px) {
+    .purchase-actions { position: fixed; bottom: 0; inset-inline: 0; z-index: 35; background: #fffffffa; padding: .7rem 1rem calc(.7rem + env(safe-area-inset-bottom)); margin: 0; border-top: 1px solid #cddfe6; }
+    :global(body:has(.detail-page) > footer) { padding-bottom: 5.5rem; }
+  }
+  @media(min-width: 900px) {
+    .product-overview, .information { grid-template-columns: 1fr 1fr; gap: clamp(2.5rem,5vw,5rem); margin-block: 2.2rem 4rem; align-items: start; }
+    .information { margin: 4rem 0 0; }
+    .purchase { padding-top: .75rem; }
+  }
+</style>

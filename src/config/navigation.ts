@@ -15,6 +15,7 @@ export interface NavigationCategory extends NavigationLink {
 
 export const primaryNavigation: NavigationLink[] = [
   { label: 'Laptops', href: '/category/laptops' },
+  { label: 'Phones', href: '/category/smartphones' },
   { label: 'Printers', href: '/category/printers' },
   { label: 'Monitors', href: '/category/monitors' },
   { label: 'Projectors', href: '/category/projectors' },
@@ -36,6 +37,8 @@ const configuredCategories: NavigationCategory[] = [
       { label: 'Gaming Laptops', href: '/category/laptops/gaming' }
     ]
   },
+  { label: 'Smartphones', href: '/category/smartphones' },
+  { label: 'Desktop Computers', href: '/category/desktops' },
   {
     label: 'Tablets',
     href: '/category/tablets',

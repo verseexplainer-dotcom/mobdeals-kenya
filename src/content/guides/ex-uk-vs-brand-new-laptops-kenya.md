@@ -1,5 +1,5 @@
 ---
-title: Ex-UK vs Brand New Laptops in Kenya: Which Should You Buy?
+title: "Ex-UK vs Brand New Laptops in Kenya: Which Should You Buy?"
 description: Should you buy an ex-UK laptop or a brand new one in Kenya? This guide breaks down the real differences in price, quality, warranty and lifespan — so you can decide with confidence.
 publishedAt: 2026-11-24
 draft: false

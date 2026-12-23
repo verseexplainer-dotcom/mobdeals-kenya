@@ -1,0 +1,140 @@
+---
+import Breadcrumbs from '@components/navigation/Breadcrumbs.astro';
+import Grid from '@components/ui/Grid.astro';
+import CategoryRail from '@components/home/CategoryRail.astro';
+import StoreServices from '@components/home/StoreServices.astro';
+import ProductCard from './ProductCard.astro';
+import { categoryNavigation } from '@config/navigation';
+import { getCategoryPresentation } from '@config/catalog';
+import { categoryImage } from '@lib/products/images';
+import type { Product, ProductCategory } from '@lib/products';
+import { siteConfig } from '@config/site';
+
+interface Props { products: Product[]; category?: ProductCategory; filterLabel?: string }
+const { products, category, filterLabel } = Astro.props;
+const pageSize = 24;
+const base = category ? '/category/' + category.slug : '/shop';
+const filters = categoryNavigation.find(item => item.href === base)?.links?.filter(item => item.href !== base) ?? [];
+const crumbs = [
+  { label: 'Shop', href: '/shop' },
+  ...(category ? [{ label: category.label, href: base }] : []),
+  ...(filterLabel ? [{ label: filterLabel }] : [])
+];
+const title = category && filterLabel && ['HP', 'Lenovo', 'Dell', 'Kyocera', 'Epson'].includes(filterLabel)
+  ? filterLabel + ' ' + category.label : filterLabel ?? category?.label ?? 'Shop electronics';
+const photo = category ? categoryImage(category.slug).src : '/images/landing/devices-small.webp';
+const chat = 'https://wa.me/' + siteConfig.whatsappNumber + '?text=' + encodeURIComponent('Hello MobDeals Kenya, please help me choose a device.');
+---
+<div class="container-xl catalogue">
+  <Breadcrumbs items={crumbs} />
+  <section class:list={['catalog-hero', { 'category-hero': category }]} aria-labelledby="catalog-title">
+    <div>
+      <h1 id="catalog-title">{title}</h1>
+      <p>{category ? getCategoryPresentation(category.slug).description : 'Compare new and refurbished devices, with pickup in Nairobi and delivery across Kenya.'}</p>
+    </div>
+    <img src={photo} width="740" height="740" alt="" decoding="async" />
+  </section>
+  {!category && <CategoryRail />}
+  {filters.length > 0 && category && (
+    <nav class="chips" aria-label={category.label + ' filters'}>
+      <a href={base} aria-current={!filterLabel ? 'page' : undefined}>All {category.label.toLowerCase()}</a>
+      {filters.map(link => <a href={link.href} aria-current={link.label === filterLabel ? 'page' : undefined}>{link.label}</a>)}
+    </nav>
+  )}
+  <section aria-label="Products">
+    <div class="toolbar">
+      <div>
+        <h2>{category ? 'Browse ' + category.label.toLowerCase() : 'All products'}</h2>
+        <p data-shop-progress aria-live="polite">Showing {Math.min(products.length, pageSize)} of {products.length}</p>
+      </div>
+      <div class="controls">
+        <a href={category ? '/search?category=' + category.slug : '/search'} aria-label="Search and filter products">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 7h4m5 0h11M2 17h11m5 0h4"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg>
+          <span>Filters</span>
+        </a>
+        <select aria-label="Sort products" data-catalog-order>
+          <option value="default">Featured</option>
+          <option value="low">Price ↑</option>
+          <option value="high">Price ↓</option>
+        </select>
+      </div>
+    </div>
+    <Grid columns="catalog" data-shop-grid data-limit={pageSize}>
+      {products.slice(0, pageSize).map((product, index) => <ProductCard product={product} priority={index < 2} />)}
+    </Grid>
+    {products.length > pageSize && (
+      <>
+        <template data-catalog-rest>
+          {products.slice(pageSize).map(product => <ProductCard product={product} />)}
+        </template>
+        <button type="button" class="more" data-shop-load-more>Show more products ↓</button>
+      </>
+    )}
+    {products.length === 0 && <p>There are no products here yet. <a class="store-link" href="/shop">Browse the catalogue →</a></p>}
+    <div class="assistance">
+      <a class="store-link" href={filterLabel ? base : category ? '/shop' : '/brands'}>← {filterLabel ? 'All ' + category?.label : category ? 'Shop all categories' : 'Shop by brand'}</a>
+      <a class="store-link" href={chat}>Ask for advice ↗</a>
+    </div>
+  </section>
+  <StoreServices />
+</div>
+<script>
+  const grid = document.querySelector<HTMLElement>('[data-shop-grid]');
+  const order = document.querySelector<HTMLSelectElement>('[data-catalog-order]');
+  if (grid && order) {
+    const more = document.querySelector<HTMLButtonElement>('[data-shop-load-more]');
+    const progress = document.querySelector('[data-shop-progress]');
+    const rest = document.querySelector<HTMLTemplateElement>('[data-catalog-rest]');
+    const original = [...grid.children, ...Array.from(rest?.content.children ?? [])] as HTMLElement[];
+    const step = Number(grid.dataset.limit);
+    let limit = step;
+    let cards = original;
+    const render = () => {
+      const shown = cards.slice(0, limit);
+      grid.replaceChildren(...shown);
+      if (progress) progress.textContent = `Showing ${shown.length} of ${cards.length}`;
+      if (more) more.hidden = shown.length >= cards.length;
+    };
+    order.addEventListener('change', () => {
+      limit = step;
+      const direction = order.value === 'low' ? 1 : -1;
+      cards = order.value === 'default' ? original : [...original].sort((a, b) =>
+        direction * (Number(a.dataset.price) - Number(b.dataset.price)));
+      render();
+    });
+    more?.addEventListener('click', () => {
+      limit += step;
+      render();
+    });
+  }
+</script>
+<style>
+  .catalogue { padding-block: 1.3rem 3rem; display: grid; grid-template-columns: minmax(0,1fr); gap: 1.4rem; }
+  .catalog-hero { border-radius: clamp(1.25rem,2vw,2rem); padding: 1.6rem 5%; position: relative; overflow: hidden; background: linear-gradient(105deg,#e1eff4 25%,#aff4e9); display: flex; align-items: center; isolation: isolate; }
+  .catalog-hero div { width: 65%; }
+  .catalog-hero img { position: absolute; z-index: -1; width: clamp(9.25rem,32vw,25rem); right: -9%; top: 55%; transform: translateY(-50%); }
+  .category-hero img { height: 100%; width: 45%; top: 50%; right: -8%; object-fit: cover; mask-image: linear-gradient(90deg,transparent,black 36%); }
+  h1 { font-weight: 740; letter-spacing: -.05em; font-size: clamp(1.75rem,4.5vw,4.1rem); line-height: 1.05; text-wrap: balance; }
+  .catalog-hero p { margin-top: .8rem; font-size: clamp(.8rem,1.26vw,1.05rem); max-width: 48ch; line-height: 1.5; color: #355360; }
+  .chips, .controls, .controls a, .toolbar, .assistance { display: flex; align-items: center; gap: .5rem; }
+  .chips { overflow-x: auto; padding: .25rem; scrollbar-width: thin; }
+  .chips a, .controls a, select, .more { min-height: 44px; padding: .6rem 1rem; background: white; color: #061b2b; border: 1px solid #cddfe6; border-radius: 999px; font-size: .88rem; font-weight: 620; white-space: nowrap; cursor: pointer; }
+  .chips a:hover, .controls a:hover, select:hover { border-color: #008384; }
+  .chips [aria-current], .more { color: white; background: #061b2b; border-color: #061b2b; }
+  .more { display: block; padding: .8rem 1.6rem; margin: 2rem auto 0; }
+  .more[hidden] { display: none; }
+  .more:hover { background: #006365; }
+  .toolbar, .assistance { justify-content: space-between; flex-wrap: wrap; }
+  .toolbar { margin-bottom: 1.2rem; }
+  .toolbar p { color: #475f69; font-size: .83rem; }
+  .toolbar h2 { font-size: clamp(1.2rem,2.15vw,1.85rem); line-height: 1.25; font-weight: 720; letter-spacing: -.035em; }
+  .assistance { margin-top: 1.6rem; }
+  @media(max-width:600px) { .controls span { display: none; } .controls a, select { font-size: .8rem; padding-inline: .75rem; } }
+  @media(min-width:700px) {
+    .catalogue { gap: 2rem; }
+    .catalog-hero { min-height: clamp(12rem,18vw,16rem); }
+    .catalog-hero div { width: 62%; }
+    .catalog-hero img { right: 4%; }
+    .category-hero img { right: 0; width: 38%; object-position: 50% 50%; }
+  }
+</style>

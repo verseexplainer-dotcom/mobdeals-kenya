@@ -1,0 +1,23 @@
+---
+import { MapPin, Truck, ShieldCheck, Headset } from 'lucide-react';
+const services = [
+  { icon: MapPin, title: 'Nairobi pickup', note: 'Moi Avenue, CBD', href: '/store' },
+  { icon: Truck, title: 'Kenya-wide delivery', note: 'Check delivery options', href: '/delivery' },
+  { icon: ShieldCheck, title: 'Warranty support', note: 'Check your cover', href: '/warranty' },
+  { icon: Headset, title: 'Need advice?', note: 'Talk to our team', href: '/contact' }
+];
+---
+<nav aria-label="Shopping support" class="service-links">
+  {services.map(({ icon: Icon, title, note, href }) => (
+    <a href={href}><Icon size={28} strokeWidth={1.5} aria-hidden="true" /><span><strong>{title}</strong>{note}</span></a>
+  ))}
+</nav>
+<style>
+  .service-links { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem 0; padding-block: 1.6rem; color: #cde2e8; background: linear-gradient(110deg, #061b2b 30%, #084054); border-radius: 1.4rem; }
+  a { display: flex; flex-direction: column; align-items: start; gap: .7rem; font-size: .75rem; padding-inline: 1rem; line-height: 1.45; }
+  a:nth-child(even) { border-left: 1px solid #ffffff30; }
+  strong { display: block; color: white; margin-bottom: .25rem; font-size: .91rem; }
+  a :global(svg), a:hover strong { color: #27f2dc; flex-shrink: 0; }
+  @media(min-width: 750px) { .service-links { grid-template-columns: repeat(4,1fr); padding-block: 2rem; } a + a { border-left: 1px solid #ffffff30; } a { padding-inline: 2.2vw; } }
+  @media(min-width: 1050px) { a { flex-direction: row; gap: 1rem; align-items: center; font-size: .85rem; } strong { font-size: 1.04rem; } }
+</style>
