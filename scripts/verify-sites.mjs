@@ -8,6 +8,7 @@ async function files(root) {
 }
 for (const [root, origin] of [['dist', 'https://shop.mobdeals.co.ke'], ['dist-marketing', 'https://mobdeals.co.ke']]) {
   const paths = await files(root);
+  const headers = await readFile(`${root}/_headers`, 'utf8');
   const htmlPaths = paths.filter((path) => path.endsWith('.html'));
   for (const path of htmlPaths) {
     const html = await readFile(path, 'utf8');
@@ -19,7 +20,10 @@ for (const [root, origin] of [['dist', 'https://shop.mobdeals.co.ke'], ['dist-ma
     // Skip 404 pages and Astro redirect stubs (http-equiv refresh) from canonical check.
     // Redirect stubs are noindex and Astro generates their canonical from astro.config site URL.
     const isRedirectStub = html.includes('http-equiv="refresh"');
-    if (!path.endsWith('/404.html') && !path.endsWith('/404/index.html') && !isRedirectStub) {
+    if (path.startsWith('dist/catalogue-order/')) {
+      assert(headers.includes('/catalogue-order/*\n  X-Robots-Tag: noindex'));
+      assert(html.startsWith('<template data-batch>') && html.includes('data-price='), path);
+    } else if (!path.endsWith('/404.html') && !path.endsWith('/404/index.html') && !isRedirectStub) {
       const canonical = html.match(/<link rel="canonical" href="([^"]+)"/);
       assert(canonical, `Missing canonical: ${path}`);
       assert.equal(new URL(canonical[1]).origin, origin, `Wrong canonical: ${path}`);
@@ -47,6 +51,39 @@ for (const [root, origin] of [['dist', 'https://shop.mobdeals.co.ke'], ['dist-ma
   const sitemap = await readFile(`${root}/sitemap.xml`, 'utf8');
   const urls = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((match) => match[1]);
   assert(urls.length > 0);
+  assert.equal(new Set(urls).size, urls.length, 'Sitemap contains duplicate URLs');
+  const titles = new Set();
+  const descriptions = new Set();
+  const listedProducts = new Set();
+  for (const url of urls) {
+    const pathname = new URL(url).pathname;
+    const html = await readFile(root + pathname.replace(/\/$/, '') + '/index.html', 'utf8');
+    assert(html.includes(`<link rel="canonical" href="${url}"`), `Canonical mismatch: ${url}`);
+    assert(!/<meta[^>]*name="robots"[^>]*noindex/i.test(html), `Noindex in sitemap: ${url}`);
+    const title = html.match(/<title>(.*?)<\/title>/)?.[1];
+    const description = html.match(/<meta name="description" content="([^"]+)"/)?.[1];
+    assert(title && !titles.has(title), `Missing or duplicate title: ${url}`);
+    assert(description && !descriptions.has(description), `Missing or duplicate description: ${url}`);
+    titles.add(title);
+    descriptions.add(description);
+    if (pathname === '/shop' || pathname.startsWith('/shop/page/')) {
+      const grid = html.split('data-shop-grid')[1]?.split('</article>').slice(0, -1) ?? [];
+      assert(grid.length > 0, `Missing visible products: ${url}`);
+      for (const card of grid) {
+        const href = card.match(/href="(\/products\/[^"]+)"/)?.[1];
+        assert(href && !listedProducts.has(href), `Missing or repeated product: ${url}`);
+        listedProducts.add(href);
+      }
+    }
+    if (pathname.startsWith('/products/')) {
+      assert(!html.includes('href="#"'), `Unresolved product link: ${url}`);
+      assert(html.includes('"@type":"Product"') && html.includes(`"url":"${url}"`), `Missing product schema: ${url}`);
+      assert(sitemap.includes(`<loc>${url}</loc>\n    <image:image>`), `Missing sitemap image: ${url}`);
+    }
+  }
+  const redirects = await readFile(root + '/_redirects', 'utf8');
+  const prefix = root === 'dist' ? '' : 'https://shop.mobdeals.co.ke';
+  assert(redirects.includes(`/product/* ${prefix}/products/:splat 301`), 'Missing legacy product redirect');
   assert(urls.every((url) => new URL(url).origin === origin), `Mixed sitemap domains in ${root}`);
   assert((await readFile(`${root}/robots.txt`, 'utf8')).includes(`Sitemap: ${origin}/sitemap.xml`));
   if (root === 'dist') {
@@ -54,13 +91,10 @@ for (const [root, origin] of [['dist', 'https://shop.mobdeals.co.ke'], ['dist-ma
     assert(!sitemap.includes('<priority>'), 'Storefront sitemap should not emit ignored priority hints');
 
     const productHtmlPaths = htmlPaths.filter((path) => path.includes('/products/'));
-    const productTitles = await Promise.all(productHtmlPaths.map(async (path) => {
-      const html = await readFile(path, 'utf8');
-      const title = html.match(/<title>(.*?)<\/title>/)?.[1];
-      assert(title, `Missing product title: ${path}`);
-      return title;
-    }));
-    assert.equal(new Set(productTitles).size, productTitles.length, 'Product page titles must be unique');
+    const expected = new Set(productHtmlPaths.map(path => path.slice(root.length, -'/index.html'.length)));
+    assert.deepEqual(listedProducts, expected, 'Shop pagination must include each product exactly once');
+    assert.deepEqual(new Set(urls.map(url => new URL(url).pathname).filter(path => path.startsWith('/products/'))),
+      expected, 'Sitemap must include every product');
 
     for (const path of htmlPaths) {
       const html = await readFile(path, 'utf8');

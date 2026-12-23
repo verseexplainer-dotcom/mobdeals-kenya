@@ -1,8 +1,8 @@
 import { getCollection } from 'astro:content';
-import { categoryNavigation } from '@config/navigation';
+import { cataloguePages } from '@lib/products/catalogue';
 import { siteConfig } from '@config/site';
-import { getAllProducts, getProductsByCategory, productCategories } from '@data/products';
-import { productMatchesCatalogFilter } from '@lib/products';
+import { getAllProducts } from '@data/products';
+import { usableProductImages } from '@lib/products/images';
 import { brandProfiles } from '@data/support';
 
 export const prerender = true;
@@ -17,27 +17,12 @@ const escapeXml = (value: string): string => value
 export async function GET() {
   const origin = (siteConfig.siteUrl || 'https://shop.mobdeals.co.ke').replace(/\/$/, '');
   const guides = (await getCollection('guides')).filter((guide) => !guide.data.draft);
-  const categoryFilters = categoryNavigation.flatMap((category) => {
-    const parentSlug = category.href.split('/').filter(Boolean).at(-1);
-
-    if (!parentSlug) {
-      return [];
-    }
-
-    const categoryProducts = getProductsByCategory(parentSlug);
-
-    return (category.links ?? [])
-      .filter((link) => link.href.split('/').filter(Boolean).length > 2)
-      .filter((link) => {
-        const filter = link.href.split('/').filter(Boolean).at(-1);
-        return Boolean(filter && categoryProducts.some((product) => productMatchesCatalogFilter(product, filter)));
-      })
-      .map((link) => link.href);
-  });
-
+  const images = new Map(getAllProducts().map(product => [
+    '/products/' + product.slug, usableProductImages(product.images)
+  ]));
   const entries = [
     '/',
-    '/shop',
+    ...cataloguePages().map(item => item.pathname),
     '/brands',
     '/business',
     '/contact',
@@ -45,20 +30,21 @@ export async function GET() {
     '/store',
     '/warranty',
     '/blog',
-    ...productCategories.map((category) => `/category/${category.slug}`),
-    ...categoryFilters,
     ...brandProfiles.map((brand) => `/brands/${brand.slug}`),
-    ...getAllProducts().map((product) => `/products/${product.slug}`),
+    ...images.keys(),
     ...guides.map((guide) => `/blog/${guide.id}`)
   ];
 
   const uniqueEntries = Array.from(new Set(entries));
   const urls = uniqueEntries.map((path) => {
     const location = new URL(path, `${origin}/`).toString();
-    return `  <url>\n    <loc>${escapeXml(location)}</loc>\n  </url>`;
+    const media = (images.get(path) ?? []).map(({ src }) =>
+      `\n    <image:image><image:loc>${escapeXml(new URL(src, origin).href)}</image:loc></image:image>`
+    ).join('');
+    return `  <url>\n    <loc>${escapeXml(location)}</loc>${media}\n  </url>`;
   });
 
-  const body = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`;
+  const body = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${urls.join('\n')}\n</urlset>\n`;
 
   return new Response(body, {
     headers: {

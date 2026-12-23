@@ -1,0 +1,12 @@
+---
+import CataloguePage from '@layouts/CataloguePage.astro';
+import { cataloguePages } from '@lib/products/catalogue';
+
+export function getStaticPaths() {
+  return cataloguePages().filter(item => item.pathname.split('/')[1] === 'category').map(item => ({
+    params: { path: item.pathname.split('/').slice(2).join('/') || undefined },
+    props: { item }
+  }));
+}
+---
+<CataloguePage item={Astro.props.item} />

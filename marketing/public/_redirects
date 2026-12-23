@@ -1,4 +1,5 @@
 /shop https://shop.mobdeals.co.ke/shop 301
+/product/* https://shop.mobdeals.co.ke/products/:splat 301
 /products/* https://shop.mobdeals.co.ke/products/:splat 301
 /category/* https://shop.mobdeals.co.ke/category/:splat 301
 /brands https://shop.mobdeals.co.ke/brands 301

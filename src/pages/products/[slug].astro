@@ -28,7 +28,19 @@ const productSummary = getProductDisplaySummary(product);
 const model = getModelName(product.name);
 const highlights = displaySpecs.filter(spec => spec.label !== 'Condition').slice(0, 4);
 const previous = product.price.compareAtAmount;
-const productDetailsHtml = product.descriptionHtml?.trim().replaceAll('href="#"', 'href="/blog"');
+const guideLinks: Record<string, string> = {
+  'Laptop Buying Guide': '/blog/laptop-buying-nairobi',
+  'Business Laptops': '/category/laptops',
+  'Student Laptop Deals': '/blog/best-laptops-under-30000-kenya',
+  'Printer Buying Guide': '/blog/printer-running-costs',
+  'Office Printers': '/category/printers',
+  'Home Printing Tips': '/blog/epson-ecotank-vs-regular-inkjet-kenya',
+  'Latest Deals': '/shop',
+  'Buying Guide': product.category === 'projectors' ? '/blog/projector-buying-kenya' : '/blog'
+};
+const productDetailsHtml = product.descriptionHtml?.trim().replace(
+  /href="#">([^<]+)<\/a>/g, (_, label: string) => `href="${guideLinks[label] ?? '/blog'}">${label}</a>`
+);
 const productUrl = absoluteUrl(`/products/${product.slug}`) ?? `/products/${product.slug}`;
 const whatsappMessage = encodeURIComponent(`Hi MobDeals Kenya, I would like to order ${product.name} (${formatProductPrice(product.price)}). Product link: ${productUrl}`);
 const whatsappHref = `https://wa.me/${siteConfig.whatsappNumber}?text=${whatsappMessage}`;

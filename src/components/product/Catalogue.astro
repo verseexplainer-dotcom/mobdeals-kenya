@@ -7,12 +7,12 @@ import ProductCard from './ProductCard.astro';
 import { categoryNavigation } from '@config/navigation';
 import { getCategoryPresentation } from '@config/catalog';
 import { categoryImage } from '@lib/products/images';
-import type { Product, ProductCategory } from '@lib/products';
+import { pageSize, pagePath, type cataloguePages } from '@lib/products/catalogue';
 import { siteConfig } from '@config/site';
 
-interface Props { products: Product[]; category?: ProductCategory; filterLabel?: string }
-const { products, category, filterLabel } = Astro.props;
-const pageSize = 24;
+type Props = ReturnType<typeof cataloguePages>[number];
+const { products, category, filterLabel, total, page, base: listing } = Astro.props;
+const offset = (page - 1) * pageSize;
 const base = category ? '/category/' + category.slug : '/shop';
 const filters = categoryNavigation.find(item => item.href === base)?.links?.filter(item => item.href !== base) ?? [];
 const crumbs = [
@@ -20,8 +20,7 @@ const crumbs = [
   ...(category ? [{ label: category.label, href: base }] : []),
   ...(filterLabel ? [{ label: filterLabel }] : [])
 ];
-const title = category && filterLabel && ['HP', 'Lenovo', 'Dell', 'Kyocera', 'Epson'].includes(filterLabel)
-  ? filterLabel + ' ' + category.label : filterLabel ?? category?.label ?? 'Shop electronics';
+const title = filterLabel ? Astro.props.title : category?.label ?? 'Shop electronics';
 const photo = category ? categoryImage(category.slug).src : '/images/landing/devices-small.webp';
 const chat = 'https://wa.me/' + siteConfig.whatsappNumber + '?text=' + encodeURIComponent('Hello MobDeals Kenya, please help me choose a device.');
 ---
@@ -45,7 +44,7 @@ const chat = 'https://wa.me/' + siteConfig.whatsappNumber + '?text=' + encodeURI
     <div class="toolbar">
       <div>
         <h2>{category ? 'Browse ' + category.label.toLowerCase() : 'All products'}</h2>
-        <p data-shop-progress aria-live="polite">Showing {Math.min(products.length, pageSize)} of {products.length}</p>
+        <p data-shop-progress aria-live="polite">Showing {page > 1 ? (offset + 1) + '–' : ''}{offset + products.length} of {total}</p>
       </div>
       <div class="controls">
         <a href={category ? '/search?category=' + category.slug : '/search'} aria-label="Search and filter products">
@@ -59,16 +58,15 @@ const chat = 'https://wa.me/' + siteConfig.whatsappNumber + '?text=' + encodeURI
         </select>
       </div>
     </div>
-    <Grid columns="catalog" data-shop-grid data-limit={pageSize}>
-      {products.slice(0, pageSize).map((product, index) => <ProductCard product={product} priority={index < 2} />)}
+    <Grid columns="catalog" data-shop-grid data-limit={pageSize} data-base={listing} data-total={total} data-page={page}>
+      {products.map((product, index) => <ProductCard product={product} priority={index < 2} />)}
     </Grid>
-    {products.length > pageSize && (
-      <>
-        <template data-catalog-rest>
-          {products.slice(pageSize).map(product => <ProductCard product={product} />)}
-        </template>
-        <button type="button" class="more" data-shop-load-more>Show more products ↓</button>
-      </>
+    {total > pageSize && (
+      <nav class="pages" aria-label="Product pages">
+        {page > 1 && <a class="store-link" rel="prev" href={pagePath(listing, page - 1)}>← Previous page</a>}
+        <a class="more" rel="next" data-shop-load-more hidden={offset + products.length >= total}
+          href={offset + products.length < total ? pagePath(listing, page + 1) : undefined}>Show more products ↓</a>
+      </nav>
     )}
     {products.length === 0 && <p>There are no products here yet. <a class="store-link" href="/shop">Browse the catalogue →</a></p>}
     <div class="assistance">
@@ -82,29 +80,67 @@ const chat = 'https://wa.me/' + siteConfig.whatsappNumber + '?text=' + encodeURI
   const grid = document.querySelector<HTMLElement>('[data-shop-grid]');
   const order = document.querySelector<HTMLSelectElement>('[data-catalog-order]');
   if (grid && order) {
-    const more = document.querySelector<HTMLButtonElement>('[data-shop-load-more]');
+    const more = document.querySelector<HTMLAnchorElement>('[data-shop-load-more]');
     const progress = document.querySelector('[data-shop-progress]');
-    const rest = document.querySelector<HTMLTemplateElement>('[data-catalog-rest]');
-    const original = [...grid.children, ...Array.from(rest?.content.children ?? [])] as HTMLElement[];
+    const original = [...grid.children] as HTMLElement[];
     const step = Number(grid.dataset.limit);
-    let limit = step;
-    let cards = original;
-    const render = () => {
-      const shown = cards.slice(0, limit);
-      grid.replaceChildren(...shown);
-      if (progress) progress.textContent = `Showing ${shown.length} of ${cards.length}`;
-      if (more) more.hidden = shown.length >= cards.length;
-    };
-    order.addEventListener('change', () => {
-      limit = step;
-      const direction = order.value === 'low' ? 1 : -1;
-      cards = order.value === 'default' ? original : [...original].sort((a, b) =>
-        direction * (Number(a.dataset.price) - Number(b.dataset.price)));
-      render();
-    });
-    more?.addEventListener('click', () => {
-      limit += step;
-      render();
+    const total = Number(grid.dataset.total);
+    const start = Number(grid.dataset.page);
+    const base = grid.dataset.base!;
+    let current = start;
+    let active = 'default';
+    const path = (page: number) => page === 1 ? base : base + '/page/' + page;
+
+    async function load(page: number, append: boolean) {
+      if (!grid || !order || !progress || order.disabled) return;
+      const sort = order.value;
+      order.disabled = true;
+      grid.setAttribute('aria-busy', 'true');
+      progress.textContent = 'Loading products…';
+      try {
+        let cards: Element[];
+        if (total <= step || (sort === 'default' && page === start)) {
+          cards = [...original];
+          if (sort !== 'default') {
+            const direction = sort === 'low' ? 1 : -1;
+            cards = [...original].sort((a, b) => direction * (Number(a.dataset.price) - Number(b.dataset.price)));
+          }
+        } else {
+          const url = sort === 'default' ? path(page) : '/catalogue-order/' + sort + base + '/' + page;
+          const response = await fetch(url);
+          if (!response.ok) throw new Error('Catalogue unavailable');
+          const template = document.createElement('template');
+          template.innerHTML = await response.text();
+          const batch = template.content.querySelector<HTMLTemplateElement>('[data-batch]');
+          const source = batch?.content ?? template.content.querySelector('[data-shop-grid]');
+          cards = Array.from(source?.children ?? []);
+          if (!cards.length) throw new Error('Empty batch');
+        }
+        if (append) grid.append(...cards);
+        else grid.replaceChildren(...cards);
+        current = page;
+        active = sort;
+        const offset = (start - 1) * step;
+        progress.textContent = 'Showing ' + (offset ? (offset + 1) + '–' : '') + (offset + grid.childElementCount) + ' of ' + total;
+        if (more) {
+          more.hidden = current * step >= total;
+          if (more.hidden) more.removeAttribute('href');
+          else more.href = path(current + 1);
+        }
+      } catch {
+        order.value = active;
+        if (append && active === 'default') location.assign(path(page));
+        else progress.textContent = 'Could not load products. Please try again.';
+      } finally {
+        order.disabled = false;
+        grid.removeAttribute('aria-busy');
+      }
+    }
+    order.addEventListener('change', () => load(start, false));
+    more?.addEventListener('click', event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      load(current + 1, true);
     });
   }
 </script>
@@ -121,7 +157,8 @@ const chat = 'https://wa.me/' + siteConfig.whatsappNumber + '?text=' + encodeURI
   .chips a, .controls a, select, .more { min-height: 44px; padding: .6rem 1rem; background: white; color: #061b2b; border: 1px solid #cddfe6; border-radius: 999px; font-size: .88rem; font-weight: 620; white-space: nowrap; cursor: pointer; }
   .chips a:hover, .controls a:hover, select:hover { border-color: #008384; }
   .chips [aria-current], .more { color: white; background: #061b2b; border-color: #061b2b; }
-  .more { display: block; padding: .8rem 1.6rem; margin: 2rem auto 0; }
+  .pages { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 1rem; margin-top: 2rem; }
+  .more { display: block; padding: .8rem 1.6rem; }
   .more[hidden] { display: none; }
   .more:hover { background: #006365; }
   .toolbar, .assistance { justify-content: space-between; flex-wrap: wrap; }

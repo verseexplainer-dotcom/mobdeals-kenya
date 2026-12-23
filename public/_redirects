@@ -1,1 +1,3 @@
 /account /contact 301
+
+/product/* /products/:splat 301

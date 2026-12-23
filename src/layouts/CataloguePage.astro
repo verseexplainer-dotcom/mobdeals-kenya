@@ -1,0 +1,23 @@
+---
+import Catalogue from '@components/product/Catalogue.astro';
+import BaseLayout from '@layouts/BaseLayout.astro';
+import type { cataloguePages } from '@lib/products/catalogue';
+import { createBreadcrumbSchema, createItemListSchema, stringifyJsonLd } from '@lib/seo';
+
+interface Props { item: ReturnType<typeof cataloguePages>[number] }
+const { item } = Astro.props;
+const { category, title, description, pathname, products, filterLabel, page } = item;
+const suffix = page > 1 ? ' – Page ' + page : '';
+const crumbs = [
+  { label: 'Home', href: '/' },
+  { label: 'Shop', href: '/shop' },
+  ...(category ? [{ label: category.label, href: '/category/' + category.slug }] : []),
+  ...(filterLabel ? [{ label: title, href: item.base }] : []),
+  ...(page > 1 ? [{ label: 'Page ' + page, href: pathname }] : [])
+];
+---
+<BaseLayout seo={{ title: title + suffix, description: page > 1 ? `Page ${page}. ${description}` : description, pathname }}>
+  <script is:inline slot="head" type="application/ld+json" set:html={stringifyJsonLd(createBreadcrumbSchema(crumbs))} />
+  <script is:inline slot="head" type="application/ld+json" set:html={stringifyJsonLd(createItemListSchema(products, pathname))} />
+  <Catalogue {...item} />
+</BaseLayout>
