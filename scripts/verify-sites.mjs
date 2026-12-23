@@ -57,7 +57,8 @@ for (const [root, origin] of [['dist', 'https://shop.mobdeals.co.ke'], ['dist-ma
   const listedProducts = new Set();
   for (const url of urls) {
     const pathname = new URL(url).pathname;
-    const html = await readFile(root + pathname.replace(/\/$/, '') + '/index.html', 'utf8');
+    const file = pathname === '/' ? '/index.html' : pathname + '.html';
+    const html = await readFile(root + file, 'utf8');
     assert(html.includes(`<link rel="canonical" href="${url}"`), `Canonical mismatch: ${url}`);
     assert(!/<meta[^>]*name="robots"[^>]*noindex/i.test(html), `Noindex in sitemap: ${url}`);
     const title = html.match(/<title>(.*?)<\/title>/)?.[1];
@@ -91,7 +92,7 @@ for (const [root, origin] of [['dist', 'https://shop.mobdeals.co.ke'], ['dist-ma
     assert(!sitemap.includes('<priority>'), 'Storefront sitemap should not emit ignored priority hints');
 
     const productHtmlPaths = htmlPaths.filter((path) => path.includes('/products/'));
-    const expected = new Set(productHtmlPaths.map(path => path.slice(root.length, -'/index.html'.length)));
+    const expected = new Set(productHtmlPaths.map(path => path.slice(root.length, -'.html'.length)));
     assert.deepEqual(listedProducts, expected, 'Shop pagination must include each product exactly once');
     assert.deepEqual(new Set(urls.map(url => new URL(url).pathname).filter(path => path.startsWith('/products/'))),
       expected, 'Sitemap must include every product');

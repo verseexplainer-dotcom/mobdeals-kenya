@@ -10,6 +10,8 @@ export default defineConfig({
   site: 'https://shop.mobdeals.co.ke',
   output: 'static',
   integrations: [react()],
+  // Pages serves /shop.html at /shop, while /shop/index.html forces /shop/.
+  build: { format: 'file' },
   trailingSlash: 'never',
   vite: {
     plugins: [tailwindcss()],
