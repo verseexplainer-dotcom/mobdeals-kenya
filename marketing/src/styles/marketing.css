@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "./tokens.css";
+@source "../../../src/components/navigation/FooterLinks.astro";
 
 @font-face {
   font-family: "DM Sans";
@@ -109,7 +110,7 @@ h1 .accent {
 .stats strong, .stats span { display: block; }
 .stats strong { font-size: 19px; font-weight: 500; }
 .stats span { font-size: 12px; }
-footer { --color-ring: var(--color-electric-aqua); position: relative; display: grid; grid-template-columns: 45% 55%; align-items: center; background: var(--gradient-panel); color: white; }
+#support { --color-ring: var(--color-electric-aqua); position: relative; display: grid; grid-template-columns: 45% 55%; align-items: center; background: var(--gradient-panel); color: white; }
 .portrait { position: relative; height: 100%; }
 .portrait img { width: 100%; height: 100%; object-fit: cover; object-position: 36%; mask-image: linear-gradient(90deg,black 74%,transparent); }
 .portrait .dots { top: 4%; left: 1%; width: 16%; height: 68%; opacity: .4; }
@@ -196,7 +197,7 @@ figcaption a { margin-left: 1em; font-size: .92em; color: var(--color-panel-copy
   .stats svg { width: 3.95cqw; height: 3.95cqw; }
   .stats strong { font-size: 2.04cqw; font-weight: 450; }
   .stats span { font-size: 1.18cqw; }
-  footer { grid-template-columns: 33.5% 32.3% 28.55%; min-height: 28.8cqw; }
+  #support { grid-template-columns: 33.5% 32.3% 28.55%; min-height: 28.8cqw; }
   .portrait { position: absolute; left: 0; width: 33.5%; height: 100%; }
   .portrait img { object-position: top left; }
   .portrait .dots { background-size: 2.25cqw 2.25cqw; }
@@ -212,7 +213,9 @@ figcaption a { margin-left: 1em; font-size: .92em; color: var(--color-panel-copy
   html { scroll-behavior: auto; }
   * { transition: none !important; }
 }
-.legal { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem 1.5rem; padding: 1.25rem 5%; background: var(--color-ink); color: var(--color-panel-copy); font-size: .8rem; }
+footer { --color-ring: var(--color-electric-aqua); background: var(--color-ink); color: var(--color-panel-copy); padding-bottom: .75rem; }
+footer > :not(.legal) a:is(:hover, :focus-visible) { color: var(--color-electric-aqua); }
+.legal { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem 1.5rem; padding: 1.25rem 5%; font-size: .8rem; }
 .legal a:hover { text-decoration: underline; }
 .missing { max-width: 50rem; margin: 12vh auto; padding: 5%; }
 .missing h1 { font-size: clamp(2.5rem, 6vw, 4.5rem); }

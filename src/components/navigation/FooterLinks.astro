@@ -1,0 +1,49 @@
+---
+const socialLinks = [
+  {
+    label: 'Instagram',
+    href: 'https://www.instagram.com/mobdeals_store_ke',
+    path: 'M8 1h8a7 7 0 0 1 7 7v8a7 7 0 0 1-7 7H8a7 7 0 0 1-7-7V8a7 7 0 0 1 7-7Zm0 2a5 5 0 0 0-5 5v8a5 5 0 0 0 5 5h8a5 5 0 0 0 5-5V8a5 5 0 0 0-5-5H8Zm4 3.4a5.6 5.6 0 1 1 0 11.2 5.6 5.6 0 1 1 0-11.2Zm0 2a3.6 3.6 0 1 0 0 7.2 3.6 3.6 0 1 0 0-7.2Zm5.9-3.3a1.3 1.3 0 1 1 0 2.6 1.3 1.3 0 1 1 0-2.6Z'
+  },
+  {
+    label: 'Facebook',
+    href: 'https://www.facebook.com/share/1A7cbcq6kd/',
+    path: 'M23.5 12a11.5 11.5 0 1 0-13.3 11.36v-8.04H7.3V12h2.9V9.47c0-2.88 1.72-4.47 4.34-4.47 1.26 0 2.57.23 2.57.23v2.83h-1.45c-1.43 0-1.87.89-1.87 1.8V12h3.19l-.51 3.32h-2.68v8.04A11.5 11.5 0 0 0 23.5 12Z'
+  },
+  {
+    label: 'Threads',
+    href: 'https://www.threads.com/@mobdealsstoreonline',
+    path: 'M21.6 8.2 19.5 8.8C18.6 5 16.1 3 12 3 6.7 3 4.3 6.6 4.3 12s2.4 9 7.7 9c4.3 0 7-2.1 7-4.9 0-1.6-1-2.8-2.6-3.5-.4 3.6-2.2 5.4-5.1 5.4-2.5 0-4.3-1.5-4.3-3.8 0-2.8 2.7-4.4 6.1-4.4l1.2.1c-.3-1.6-1.2-2.4-2.8-2.4-1.2 0-2 .5-2.7 1.5L7 7.8c1-1.6 2.5-2.4 4.6-2.4 3 0 4.7 1.8 4.9 4.9 2.9.9 4.7 3 4.7 5.8 0 4-3.8 7-9.2 7C5.6 23.1 2.1 19 2.1 12S5.6.9 12 .9c5.2 0 8.5 2.6 9.6 7.3ZM14.3 12l-1.3-.1c-2.3 0-3.8.8-3.8 2.2 0 1.1.9 1.8 2.2 1.8 1.7 0 2.7-1.3 2.9-3.9Z'
+  },
+  {
+    label: 'LinkedIn',
+    href: 'https://www.linkedin.com/company/mobdeals-online',
+    path: 'M3 1h18a2 2 0 0 1 2 2v18a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2Zm1.4 8.4h3.3V20H4.4ZM6 4a1.93 1.93 0 1 0 0 3.86A1.93 1.93 0 1 0 6 4Zm4 5.4V20h3.3v-5.25c0-1.38.26-2.72 1.97-2.72 1.69 0 1.71 1.58 1.71 2.81V20h3.3v-5.82c0-2.87-.62-5.07-3.98-5.07-1.62 0-2.71.89-3.15 1.73V9.4Z'
+  }
+];
+---
+
+<nav aria-label="Social media" class="flex justify-center gap-1">
+  {socialLinks.map(({ label, href, path }) => (
+    <a
+      href={href}
+      aria-label={label}
+      target="_blank"
+      rel="noopener noreferrer"
+      class="grid size-11 place-items-center rounded-full hover:text-ses-accent focus-visible:text-ses-accent"
+    >
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d={path} fill-rule="evenodd" />
+      </svg>
+    </a>
+  ))}
+</nav>
+<p class="flex flex-wrap items-center justify-center gap-x-1 text-center text-xs opacity-80">
+  Designed &amp; Developed by
+  <a
+    href="https://ecomautomationworks.com/"
+    target="_blank"
+    rel="noopener noreferrer"
+    class="inline-flex min-h-11 items-center font-bold hover:underline focus-visible:underline"
+  >Ecom Automation Works</a>
+</p>

@@ -194,9 +194,9 @@ export function Closing({ shop, phone, count, categories, brands }: ShopProps & 
         <Icon aria-hidden="true" /><div><strong>{value}</strong><span>{label}</span></div>
       </li>)}
     </ul>
-    <footer id="support">
+    <section id="support">
       <div className="portrait">
-        <img src="/images/landing/vr.webp" alt="A man wearing a virtual reality headset" width="790" height="790" loading="lazy" decoding="async" />
+        <img src="/images/landing/vr.webp" alt="A smiling Kenyan woman wearing a virtual reality headset" width="790" height="790" loading="lazy" decoding="async" />
         <div className="dots" />
       </div>
       <figure>
@@ -209,6 +209,6 @@ export function Closing({ shop, phone, count, categories, brands }: ShopProps & 
         <p>Tell us your budget and what you need. We’ll help you choose.</p>
         <Action href={support}>Chat on WhatsApp</Action>
       </div>
-    </footer>
+    </section>
   </>
 }

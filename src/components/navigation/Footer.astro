@@ -2,6 +2,7 @@
 import { footerNavigation } from '@config/navigation';
 import { siteConfig } from '@config/site';
 import Container from '@components/ui/Container.astro';
+import FooterLinks from './FooterLinks.astro';
 ---
 
 <footer class="border-t border-ses-line bg-surface-container-lowest">
@@ -63,6 +64,9 @@ import Container from '@components/ui/Container.astro';
           <a href="#privacy-choices" data-cookie-settings class="hover:text-ses-accent">Cookie settings</a>
           <a href="#privacy-choices" data-privacy-opt-out class="hover:text-ses-accent">Do Not Sell or Share My Personal Information</a>
         </nav>
+      </div>
+      <div class="pt-4">
+        <FooterLinks />
       </div>
     </div>
   </Container>
