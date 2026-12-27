@@ -6,22 +6,27 @@
     "node": ">=22.22.3"
   },
   "scripts": {
-    "dev": "astro dev",
+    "dev": "npm run build:index && astro dev",
+    "build:index": "node scripts/build-commerce-index.mjs",
+    "prebuild": "npm run build:index",
     "build": "astro build",
     "preview": "astro preview",
     "dev:marketing": "node scripts/prepare-marketing.mjs && cd marketing && astro dev --port 4322",
+    "prebuild:marketing": "npm run build:index",
     "build:marketing": "node scripts/prepare-marketing.mjs && astro build --root marketing",
     "preview:marketing": "cd marketing && astro preview --port 4322",
     "check:marketing": "astro check --root marketing",
     "verify:sites": "node scripts/verify-sites.mjs",
     "cf:deploy:marketing": "wrangler pages deploy dist-marketing --project-name=mobdeals-marketing --branch=main",
     "astro": "astro",
+    "precheck": "npm run build:index",
     "check": "astro check",
     "lint": "eslint .",
     "catalog:validate": "python3 scripts/sync_supabase_catalog.py",
     "catalog:sync": "python3 scripts/sync_supabase_catalog.py --apply",
     "cf:deploy": "wrangler pages deploy dist --project-name=mobdeals-kenya --branch=main",
-    "test": "node --experimental-strip-types --test tests/*.test.mjs"
+    "pretest": "npm run build:index",
+    "test": "node --experimental-strip-types --test \"tests/**/*.test.mjs\""
   },
   "dependencies": {
     "@astrojs/react": "^7.0.0",

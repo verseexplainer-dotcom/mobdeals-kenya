@@ -1,0 +1,55 @@
+---
+import Breadcrumbs from '@components/navigation/Breadcrumbs.astro';
+import Badge from '@components/ui/Badge.astro';
+import Button from '@components/ui/Button.astro';
+import Section from '@components/ui/Section.astro';
+import BaseLayout from '@layouts/BaseLayout.astro';
+import { siteConfig } from '@config/site';
+
+const whatsappHref = `https://wa.me/${siteConfig.whatsappNumber}?text=${encodeURIComponent(
+  'Hello MobDeals Kenya, I need help choosing a product or checking availability.'
+)}`;
+---
+
+<BaseLayout
+  disableThirdPartyTags={true}
+  showChatLauncher={false}
+  seo={{
+    title: 'MobDeals Shopping Assistant',
+    description: 'Ask product, warranty, and delivery questions in English or Kiswahili, or hand off to our Nairobi WhatsApp team.',
+    pathname: '/chat'
+  }}
+>
+  <Section class="bg-surface-container-low/40" containerSize="xl" spacing="sm">
+    <Breadcrumbs items={[{ label: 'Shopping Assistant' }]} />
+    <div class="mt-8 max-w-4xl">
+      <Badge variant="accent" size="md">ENGLISH &amp; KISWAHILI · READ-ONLY AI</Badge>
+      <h1 class="mt-5 font-display text-display-lg-mobile text-on-surface sm:text-headline-xl">MobDeals Shopping Assistant</h1>
+      <p class="mt-4 max-w-3xl text-body-lg text-on-surface-variant">
+        Ask about laptop prices, specs, warranty, Nairobi CBD pickup, or Kenya courier delivery—or switch directly to a human on WhatsApp.
+      </p>
+    </div>
+  </Section>
+
+  <Section containerSize="xl" spacing="sm">
+    <div
+      data-chat-page-root
+      data-whatsapp-number={siteConfig.whatsappNumber}
+    >
+      <noscript>
+        <div class="mx-auto max-w-2xl rounded-card border border-ses-line bg-surface-container-lowest p-6">
+          <p class="text-body-md text-on-surface">JavaScript is required to use the interactive assistant.</p>
+          <div class="mt-4 flex flex-wrap gap-3">
+            <Button href={whatsappHref} target="_blank" variant="whatsapp">TALK ON WHATSAPP</Button>
+            <Button href="/shop" variant="secondary">BROWSE CATALOGUE</Button>
+          </div>
+        </div>
+      </noscript>
+    </div>
+  </Section>
+
+  <script>
+    import { mountChatPage } from '@lib/chat/widget';
+    void mountChatPage();
+  </script>
+</BaseLayout>

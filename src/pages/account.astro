@@ -1,0 +1,98 @@
+---
+import BaseLayout from '@layouts/BaseLayout.astro';
+import Section from '@components/ui/Section.astro';
+import Button from '@components/ui/Button.astro';
+import Breadcrumbs from '@components/navigation/Breadcrumbs.astro';
+---
+<BaseLayout disableThirdPartyTags showChatLauncher={false} seo={{
+  title: 'My Account', description: 'Verify your email to sign in to MobDeals Kenya.', pathname: '/account', noIndex: true
+}}>
+  <Section containerSize="xl" spacing="sm" class="bg-surface-container-low/40">
+    <Breadcrumbs items={[{ label: 'My Account' }]} />
+    <div class="mx-auto my-8 max-w-[30rem] rounded-card border border-ses-line bg-surface-container-lowest p-5 shadow-xs sm:my-14 sm:p-8">
+      <h1 class="font-display text-headline-xl text-on-surface">My Account</h1>
+      <p id="account-status" class="mt-3 break-words text-body-md text-on-surface-variant" role="status">Checking your session…</p>
+      <noscript>Enable JavaScript to sign in.</noscript>
+      <form hidden id="sign-in" method="post" class="mt-5">
+        <label for="email" class="text-label-md">Email address</label>
+        <input id="email" type="email" required maxlength="254" autocomplete="email" class="mt-2 min-h-12 w-full rounded-control border border-outline bg-background px-3 text-base read-only:opacity-75" />
+        <div id="verify" hidden class="mt-4">
+          <label for="code" class="text-label-md">Verification code</label>
+          <input id="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" maxlength="10" class="mt-2 min-h-12 w-full rounded-control border border-outline bg-background px-3 text-base tracking-widest" />
+        </div>
+        <Button type="submit" class="mt-5 w-full" size="lg">Send code</Button>
+        <button type="button" hidden id="change-email" class="mt-2 min-h-11 w-full text-label-md underline">Change email or request a new code</button>
+      </form>
+      <div id="signed-in" hidden class="mt-5">
+        <p class="mb-4 text-body-sm text-on-surface-variant">You can request an email copy of your WhatsApp order from the cart.</p>
+        <Button href="/cart" class="w-full">View cart</Button>
+        <Button href="/track-order" class="mt-3 w-full" variant="secondary">Check order status</Button>
+        <button class="mt-2 min-h-11 w-full text-label-md underline" id="logout">Sign out</button>
+      </div>
+      <p class="mt-5 border-t border-ses-line pt-4 text-body-sm text-on-surface-variant">
+        <a class="mr-4 inline-flex min-h-11 items-center underline" href="/shop">Shop as a guest</a>
+        <a class="inline-flex min-h-11 items-center underline" href="/privacy-policy">Privacy policy</a>
+      </p>
+    </div>
+  </Section>
+</BaseLayout>
+
+<script>
+  const form = document.querySelector<HTMLFormElement>('#sign-in')!;
+  const submit = form.querySelector<HTMLButtonElement>('button[type=submit]')!;
+  const email = document.querySelector<HTMLInputElement>('#email')!;
+  const code = document.querySelector<HTMLInputElement>('#code')!;
+  const change = document.querySelector<HTMLButtonElement>('#change-email')!;
+  const logout = document.querySelector<HTMLButtonElement>('#logout')!;
+  const status = document.querySelector<HTMLElement>('#account-status')!;
+  const intro = 'Enter your email to sign in or create an account with a one-time code.';
+
+  function show(state: 'email' | 'code' | 'signed', message: string) {
+    form.hidden = state === 'signed';
+    document.getElementById('signed-in')!.hidden = !form.hidden;
+    document.getElementById('verify')!.hidden = change.hidden = state !== 'code';
+    email.readOnly = code.required = state === 'code';
+    code.value = '';
+    submit.textContent = code.required ? 'Verify and sign in' : 'Send code';
+    status.textContent = message;
+  }
+
+  async function send(action: 'session' | 'code' | 'verify' | 'logout') {
+    submit.disabled = change.disabled = logout.disabled = true;
+    email.disabled = code.disabled = true;
+    status.textContent = action === 'code' ? 'Sending your code…' : 'Checking your session…';
+    try {
+      const response = await fetch('/api/account', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action, email: action === 'code' || action === 'verify' ? email.value : undefined,
+          code: action === 'verify' ? code.value : undefined }),
+        signal: AbortSignal.timeout(16000)
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        status.textContent = result.error?.message || 'Please try again later.';
+        return;
+      }
+      if (action === 'code') {
+        show('code', 'Check your inbox and spam folder. Enter the latest code below.');
+      } else {
+        email.value = '';
+        if (result.email) show('signed', 'Signed in as ' + result.email);
+        else show('email', intro);
+      }
+    } catch {
+      status.textContent = 'Unable to connect. Check your connection and reload to try again.';
+    } finally {
+      submit.disabled = change.disabled = logout.disabled = email.disabled = code.disabled = false;
+      if (code.required) code.focus();
+    }
+  }
+  change.onclick = () => { show('email', intro + ' Wait one minute between requests.'); email.focus(); };
+  logout.onclick = () => void send('logout');
+  form.onsubmit = (event) => {
+    event.preventDefault();
+    if (!submit.disabled) void send(code.required ? 'verify' : 'code');
+  };
+  window.addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
+  void send('session');
+</script>

@@ -150,6 +150,7 @@ function trackSearchResults(event: Event): void {
 let initialized = false;
 export function initializeAnalytics(): void {
   if (initialized) return;
+  if (typeof document !== 'undefined' && document.documentElement.dataset.disableThirdPartyTags === 'true') return;
   initialized = true;
   captureAttribution();
   syncConsentProviders();

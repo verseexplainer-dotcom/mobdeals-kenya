@@ -6,6 +6,7 @@ import { siteConfig } from '@config/site';
 import Header from '@components/navigation/Header.astro';
 import Footer from '@components/navigation/Footer.astro';
 import CookieConsent from '@components/privacy/CookieConsent.astro';
+import ChatLauncher from '@components/chat/ChatLauncher.astro';
 
 interface Props {
   seo?: SeoInput;
@@ -13,6 +14,8 @@ interface Props {
   mainClass?: string;
   showHeader?: boolean;
   showFooter?: boolean;
+  disableThirdPartyTags?: boolean;
+  showChatLauncher?: boolean;
 }
 
 const {
@@ -20,7 +23,9 @@ const {
   bodyClass = '',
   mainClass = '',
   showHeader = true,
-  showFooter = true
+  showFooter = true,
+  disableThirdPartyTags = false,
+  showChatLauncher = true
 } = Astro.props;
 
 const pathname = Astro.url.pathname === '/index.html' ? '/' : Astro.url.pathname.replace(/\.html$/, '');
@@ -31,7 +36,7 @@ const organizationSchema = stringifyJsonLd(createOrganizationSchema());
 ---
 
 <!doctype html>
-<html lang={siteConfig.locale} class="scroll-smooth" data-site-role="shop">
+<html lang={siteConfig.locale} class="scroll-smooth" data-site-role="shop" data-disable-third-party-tags={disableThirdPartyTags ? 'true' : undefined}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -97,10 +102,13 @@ const organizationSchema = stringifyJsonLd(createOrganizationSchema());
       <span class="hidden sm:inline">WhatsApp</span>
     </a>
     <CookieConsent />
+    {showChatLauncher && <ChatLauncher />}
     {showFooter && <Footer />}
-    <script>
-      import { initializeAnalytics } from '@lib/analytics/client';
-      initializeAnalytics();
-    </script>
+    {!disableThirdPartyTags && (
+      <script>
+        import { initializeAnalytics } from '@lib/analytics/client';
+        initializeAnalytics();
+      </script>
+    )}
   </body>
 </html>

@@ -5,7 +5,7 @@ import BaseLayout from '@layouts/BaseLayout.astro';
 import { siteConfig } from '@config/site';
 ---
 
-<BaseLayout
+<BaseLayout disableThirdPartyTags
   seo={{
     title: 'Cart',
     description: 'Review your MobDeals items and send the order to our team for confirmation.',
@@ -61,6 +61,13 @@ import { siteConfig } from '@config/site';
         >
           CONFIRM ORDER ON WHATSAPP
         </a>
+        <div data-email-option hidden>
+          <label class="mt-2 flex min-h-11 items-center gap-2 text-body-sm">
+            <input type="checkbox" data-email-copy class="size-5" />
+            Email me a copy of this order request
+          </label>
+          <p role="status" class="text-body-sm" data-email-result></p>
+        </div>
         <button
           type="button"
           class="mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-control border border-ses-line px-5 text-label-md text-on-surface hover:border-tertiary hover:text-tertiary"
@@ -88,6 +95,29 @@ import { siteConfig } from '@config/site';
   const totalItems = document.querySelector('[data-cart-total-items]');
   const totalPrice = document.querySelector('[data-cart-total]');
   const checkout = document.querySelector<HTMLAnchorElement>('[data-cart-whatsapp]');
+  const copy = document.querySelector<HTMLInputElement>('[data-email-copy]')!;
+  const result = document.querySelector<HTMLElement>('[data-email-result]')!;
+  const accountRequest = (payload: object) => fetch('/api/account', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
+    keepalive: true, signal: AbortSignal.timeout(15000)
+  }).then(response => response.json());
+  void accountRequest({ action: 'session' }).then(({ email }) => {
+    if (email) document.querySelector<HTMLElement>('[data-email-option]')!.hidden = false;
+  }).catch(() => { /* Guest checkout stays available. */ });
+  checkout?.addEventListener('click', () => {
+    if (!copy.checked || copy.disabled) return;
+    const items = readCart().map(({ slug, quantity }) => ({ slug, quantity }));
+    if (!items.length) return;
+    copy.disabled = true;
+    result.textContent = 'Sending your copy…';
+    void accountRequest({ action: 'summary', items }).then(data => {
+      result.textContent = data.sent ? 'Email copy sent. Confirm your request on WhatsApp.' :
+        data.error?.message || 'Sign in again to get an email copy.';
+      if (data.sent) copy.checked = false;
+    }).catch(() => {
+      result.textContent = 'Email unavailable. You can still confirm on WhatsApp.';
+    }).finally(() => { copy.disabled = false; });
+  });
   const clearButton = document.querySelector('[data-cart-clear]');
 
   const whatsappNumber = checkout?.dataset.whatsappNumber ?? '';

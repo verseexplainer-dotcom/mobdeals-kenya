@@ -3,6 +3,7 @@ dist/
 dist-marketing/
 .marketing/
 .wrangler/
+server/generated/
 # generated types
 .astro/
 supabase/.temp/
@@ -32,6 +33,8 @@ product drop/
 .env
 .env.local
 .env.production
+.dev.vars
+.dev.vars.*
 
 # macOS-specific files
 .DS_Store

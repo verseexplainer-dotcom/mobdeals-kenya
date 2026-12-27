@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "sections": [
+    {
+      "id": "store",
+      "path": "/store",
+      "title": "MobDeals Nairobi Store",
+      "summaryEn": "MobDeals Kenya operates from Moi Avenue, Nairobi CBD. Buyers can visit to view available devices, collect confirmed orders, or call/WhatsApp +254 701 499 849. Stock changes during the day, so contact the team before visiting for a specific model or to confirm opening hours.",
+      "summarySw": "MobDeals Kenya inapatikana Moi Avenue, Nairobi CBD. Wateja wanaweza kutembelea duka kuona vifaa vilivyopo, kuchukua oda zilizothibitishwa, au kuwasiliana kwa simu/WhatsApp +254 701 499 849. Bidhaa zinaweza kubadilika mchana, hivyo wasiliana nasi kabla ya kufika kuthibitisha upatikanaji na saa za kazi.",
+      "keywords": ["store", "shop", "address", "location", "nairobi", "cbd", "moi avenue", "visit", "hours", "open", "call", "duka", "mahali", "anwani", "wapi", "saa", "tembelea", "tembo"]
+    },
+    {
+      "id": "delivery",
+      "path": "/delivery",
+      "title": "Delivery Across Kenya",
+      "summaryEn": "Three fulfilment options are available after confirming your order: Nairobi CBD store pickup, Nairobi rider delivery depending on location, order, and time, and countrywide courier delivery across Kenya after payment and receiver details are confirmed. Delivery fees depend on destination and package size and are confirmed before dispatch.",
+      "summarySw": "Kuna njia tatu baada ya kuthibitisha oda: kuchukua dukani Nairobi CBD, usafirishaji wa mwendeshaji ndani ya Nairobi kulingana na eneo na muda, na usafirishaji mikoani kote Kenya kupitia huduma za posta/courier baada ya kuthibitisha malipo na taarifa za mpokeaji. Ada ya usafirishaji inategemea mahali na ukubwa wa kifurushi na huthibitishwa kabla ya kutumwa.",
+      "keywords": ["delivery", "shipping", "pickup", "nairobi", "countrywide", "courier", "dispatch", "fee", "cost", "charge", "usafirishaji", "uwasilishaji", "peleka", "mikoani", "ada", "nauli", "chukua"]
+    },
+    {
+      "id": "warranty",
+      "path": "/warranty",
+      "title": "Warranty & Refurbished Condition",
+      "summaryEn": "Warranty coverage depends on the item and condition. Brand-new items may carry manufacturer, distributor, or supplier warranty. Refurbished and Ex-UK Grade A products carry item-specific shop warranty shown on the product page or confirmed before payment. For refurbished devices, battery condition, cosmetic condition, and included accessories may vary between units and should be confirmed with the team before payment.",
+      "summarySw": "Dhamana (warranty) inategemea bidhaa na hali yake. Bidhaa mpya zinaweza kuwa na dhamana ya mtengenezaji au msambazaji. Bidhaa za Refurbished na Ex-UK Grade A zina dhamana maalum ya duka inayoonyeshwa kwenye ukurasa wa bidhaa au kuthibitishwa kabla ya malipo. Kwa vifaa vya refurbished, hali ya betri, muonekano wa nje, na vifaa vinavyoambatana vinaweza kutofautiana kati ya kifaa kimoja na kingine na vinapaswa kuthibitishwa kabla ya kulipa.",
+      "keywords": ["warranty", "guarantee", "refurbished", "ex-uk", "grade a", "battery", "condition", "new", "accessories", "cosmetic", "dhamana", "waranti", "hali", "betri", "mpya", "mtumba", "vifaa"]
+    },
+    {
+      "id": "ordering",
+      "path": "/cart",
+      "title": "Ordering, Stock Confirmation & Payment",
+      "summaryEn": "Listed storefront prices are in Kenyan Shillings (KES). Cart items stay in your browser and hand off to WhatsApp (+254 701 499 849) or enquiry forms so our team confirms current stock, exact unit condition, and any delivery fee before dispatch. The AI assistant is read-only: it cannot place orders, reserve stock, promise exact in-store availability, or offer unapproved discounts.",
+      "summarySw": "Bei zilizoorodheshwa ziko katika Shilingi za Kenya (KES). Kikapu chako kinahifadhiwa kwenye kivinjari na kuunganishwa na WhatsApp (+254 701 499 849) au fomu za mawasiliano ili timu yetu ithibitishe upatikanaji wa bidhaa, hali kamili ya kifaa, na ada ya usafirishaji kabla ya kutumwa. Msaidizi wa AI ni wa kusoma tu: hawezi kuunda oda, kuhifadhi bidhaa, kuahidi stock, au kutoa punguzo lisiloidhinishwa.",
+      "keywords": ["order", "buy", "pay", "mpesa", "till", "price", "discount", "negotiate", "stock", "available", "cart", "whatsapp", "business", "oda", "nunua", "lipa", "malipo", "bei", "punguzo", "hisa", "kikapu"]
+    },
+    {
+      "id": "track-order",
+      "path": "/track-order",
+      "title": "Order Status & Customer Support",
+      "summaryEn": "This AI assistant has no access to customer accounts, personal contact details, or order records. To check an existing order, use the Order Status page (/track-order), email support@mobdeals.co.ke, or message our team on WhatsApp (+254 701 499 849) directly.",
+      "summarySw": "Msaidizi huyu wa AI hana idhini ya kufikia akaunti za wateja, taarifa binafsi, au kumbukumbu za oda. Kuangalia hali ya oda iliyopo, tumia ukurasa wa Order Status (/track-order), tuma barua pepe support@mobdeals.co.ke, au wasiliana nasi WhatsApp (+254 701 499 849).",
+      "keywords": ["track", "status", "receipt", "order number", "my order", "refund", "cancel", "fuatilia", "oda yangu", "hali ya oda", "risiti", "marejesho"]
+    },
+    {
+      "id": "privacy-ai",
+      "path": "/privacy-policy",
+      "title": "AI Assistant & Privacy Notice",
+      "summaryEn": "MobDeals AI Assistant answers product and policy questions using MobDeals catalog data via Google Gemini or Cloudflare Workers AI. Do not enter M-Pesa PINs, national ID numbers, passwords, or private contact information in chat. MobDeals does not store chat transcripts in the storefront database.",
+      "summarySw": "Msaidizi wa AI wa MobDeals anajibu maswali ya bidhaa na sera za duka kwa kutumia data ya orodha ya MobDeals kupitia Google Gemini au Cloudflare Workers AI. Usiandike namba ya siri ya M-Pesa (PIN), namba ya kitambulisho, nywila, au taarifa nyeti za binafsi kwenye mazungumzo. MobDeals haihifadhi nakala za mazungumzo haya kwenye hifadhidata ya duka.",
+      "keywords": ["privacy", "ai", "claude", "anthropic", "data", "transcript", "pin", "faragha", "usalama", "akili bandia"]
+    }
+  ]
+}

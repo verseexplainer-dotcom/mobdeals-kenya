@@ -105,6 +105,7 @@ export const categoryNavigation: NavigationCategory[] = configuredCategories.map
 });
 
 export const supportNavigation: NavigationLink[] = [
+  { label: 'My Account', href: '/account?view=login' },
   { label: 'Warranty', href: '/warranty' },
   { label: 'Delivery', href: '/delivery' },
   { label: 'Order Status', href: '/track-order' },
@@ -136,7 +137,9 @@ export const footerNavigation = [
       { label: 'Contact', href: '/contact' },
       { label: 'Warranty', href: '/warranty' },
       { label: 'Delivery', href: '/delivery' },
-      { label: 'Order Status', href: '/track-order' }
+      { label: 'Order Status', href: '/track-order' },
+      { label: 'My Account', href: '/account?view=login' },
+      { label: 'AI Assistant', href: '/chat' }
     ]
   },
   {

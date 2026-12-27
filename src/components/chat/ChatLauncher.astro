@@ -1,0 +1,33 @@
+---
+import { siteConfig } from '@config/site';
+---
+
+<button
+  type="button"
+  data-chat-open
+  class="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] right-4 z-40 inline-flex min-h-12 items-center gap-2 rounded-full border border-[#234357] bg-[#061b2b] px-4 text-xs font-bold text-white shadow-[0_12px_32px_rgba(6,27,43,0.28)] transition-transform hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#27f2dc] sm:right-6"
+  aria-label="Ask MobDeals AI assistant"
+>
+  <span class="size-2.5 rounded-full bg-[#27f2dc]" aria-hidden="true"></span>
+  <span>Ask AI / Uliza</span>
+</button>
+
+<div
+  data-chat-drawer-host
+  data-whatsapp-number={siteConfig.whatsappNumber}
+  hidden
+  aria-hidden="true"
+></div>
+
+<script>
+  document.addEventListener('click', (event) => {
+    const target = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-chat-open]') : null;
+    if (!target) return;
+    event.preventDefault();
+    import('@lib/chat/widget')
+      .then(({ openChatDrawer }) => openChatDrawer(target))
+      .catch(() => {
+        window.location.href = '/chat';
+      });
+  });
+</script>

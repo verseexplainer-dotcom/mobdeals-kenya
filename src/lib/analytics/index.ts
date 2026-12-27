@@ -13,7 +13,12 @@ type AnalyticsWindow = Window & {
 };
 type QueuedTrackingFunction = ((...args: unknown[]) => void) & { q?: unknown[][]; queue?: unknown[][]; loaded?: boolean; version?: string };
 
+function areThirdPartyTagsDisabled(): boolean {
+  return typeof document !== 'undefined' && document.documentElement.dataset.disableThirdPartyTags === 'true';
+}
+
 function getConsent(): Consent | null {
+  if (areThirdPartyTagsDisabled()) return null;
   const stored = readConsentPreferences();
   return stored ? { analytics: stored.analytics, marketing: stored.marketing } : null;
 }
@@ -93,6 +98,7 @@ function loadMarketing(): void {
 }
 
 export function syncConsentProviders(): void {
+  if (areThirdPartyTagsDisabled()) return;
   const consent = getConsent();
   if (!consent) return;
   const browser = window as AnalyticsWindow;
@@ -113,6 +119,7 @@ export function syncConsentProviders(): void {
 }
 
 export function trackEvent(event: AnalyticsEvent): void {
+  if (areThirdPartyTagsDisabled()) return;
   const consent = getConsent();
   if (!consent) return;
 
