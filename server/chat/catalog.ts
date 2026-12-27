@@ -1,5 +1,4 @@
-import catalogIndexRaw from '../generated/catalog-index.json' with { type: 'json' };
-import policyIndexRaw from '../generated/policy-index.json' with { type: 'json' };
+import { catalogIndexRaw, policyIndexRaw } from '../generated/chat-data.mjs';
 
 export interface CatalogCategory {
   slug: string;

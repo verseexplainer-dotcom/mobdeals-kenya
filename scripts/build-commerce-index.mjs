@@ -273,7 +273,11 @@ export async function buildCommerceIndexes({ write = true } = {}) {
 
   if (write) {
     await mkdir(generatedDir, { recursive: true });
+    // Pages' bundled Wrangler cannot parse JSON import attributes. Node ESM
+    // requires them, so emit a portable ESM entry point for both runtimes.
     await Promise.all([
+      writeFile(path.join(generatedDir, 'chat-data.mjs'),
+        `export const catalogIndexRaw = ${JSON.stringify(catalogIndex)};\nexport const policyIndexRaw = ${JSON.stringify(policyIndex)};\n`, 'utf8'),
       writeFile(path.join(generatedDir, 'catalog-index.json'), `${JSON.stringify(catalogIndex, null, 2)}\n`, 'utf8'),
       writeFile(path.join(generatedDir, 'policy-index.json'), `${JSON.stringify(policyIndex, null, 2)}\n`, 'utf8')
     ]);
