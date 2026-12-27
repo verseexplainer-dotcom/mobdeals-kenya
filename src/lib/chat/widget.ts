@@ -42,7 +42,7 @@ const COPY = {
     title: 'Product & Store Help',
     badge: 'Read-only AI · EN/SW',
     disclosure:
-      'AI responses are generated via Google Gemini or Cloudflare Workers AI using MobDeals catalogue and policy data. It cannot place orders, reserve stock, offer discounts, or check customer orders. Do not enter M-Pesa PINs, ID numbers, or personal details.',
+      'Compare products, check prices and ask about warranties or delivery. To confirm stock or place an order, contact our team on WhatsApp. Never share your M-Pesa PIN, ID number or other personal details.',
     starters: [
       'Laptops under KES 30,000',
       'What warranty covers Ex-UK laptops?',
@@ -77,7 +77,7 @@ const COPY = {
     title: 'Msaada wa Bidhaa na Duka',
     badge: 'AI ya Kusoma Tu · EN/SW',
     disclosure:
-      'Majibu ya AI yanatolewa na Google Gemini au Cloudflare Workers AI kwa kutumia orodha na sera za MobDeals. Haiwezi kuunda oda, kuhifadhi bidhaa, kutoa punguzo, au kuangalia oda za wateja. Usiandike PIN ya M-Pesa, namba ya kitambulisho, au taarifa binafsi.',
+      'Linganisha bidhaa, angalia bei na uulize kuhusu dhamana au usafirishaji. Ili kuthibitisha kama bidhaa inapatikana au kuagiza, wasiliana na timu yetu kupitia WhatsApp. Usishiriki PIN yako ya M-Pesa, nambari ya kitambulisho au taarifa nyingine binafsi.',
     starters: [
       'Laptop chini ya KES 30,000',
       'Dhamana ya laptop za Ex-UK ikoje?',
