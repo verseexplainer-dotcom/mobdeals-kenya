@@ -98,7 +98,7 @@ import SearchBar from './SearchBar.astro';
     if (!cartProduct) return;
     const items = readCart();
     const existing = items.find((item) => item.slug === cartProduct.slug);
-    if (existing) existing.quantity += 1;
+    if (existing) { existing.quantity += 1; existing.price = cartProduct.price; }
     else items.push(cartProduct);
     const saved = writeCart(items);
     if (saved) {

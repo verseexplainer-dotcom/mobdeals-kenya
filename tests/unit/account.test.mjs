@@ -4,7 +4,7 @@ import { account } from '../../server/account/handler.ts';
 
 const origin = 'https://shop.mobdeals.co.ke';
 const env = {
-  CONTACT_HMAC_KEY: 'x'.repeat(32), SUPABASE_URL: 'https://test.invalid',
+  INVENTORY_ENABLED: 'true', CONTACT_HMAC_KEY: 'x'.repeat(32), SUPABASE_URL: 'https://test.invalid',
   PUBLIC_SUPABASE_ANON_KEY: 'anon', SUPABASE_SERVICE_ROLE_KEY: 'service-secret',
   RESEND_API_KEY: 'resend-secret', RESEND_FROM: 'test@example.com', ACCOUNTS_ENABLED: 'true',
   ORDER_EVENT_SECRET: 'o'.repeat(32)
@@ -18,6 +18,7 @@ function fixture({ allowed = true, mailStatus = 200, authStatus = 200 } = {}) {
     method: 'POST', headers: { origin, 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body)
   }), env, 'trace', async (url, init) => {
     calls.push(url);
+    if (url.endsWith('/inventory_latest')) return Response.json([]);
     if (url.includes('/rpc/')) {
       assert(!init.body.includes(user.email));
       return Response.json({ allowed, turns: 1, gemini: false });

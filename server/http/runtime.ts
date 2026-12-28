@@ -3,6 +3,7 @@ export interface PagesEnv {
   ALLOW_PREVIEW_ORIGIN?: string;
   ACCOUNTS_ENABLED?: string;
   CHAT_ENABLED?: string;
+  INVENTORY_ENABLED?: string;
   SUPABASE_URL?: string;
   SUPABASE_SERVICE_ROLE_KEY?: string;
   PUBLIC_SUPABASE_ANON_KEY?: string;

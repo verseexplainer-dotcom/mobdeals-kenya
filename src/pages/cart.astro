@@ -81,6 +81,7 @@ import { siteConfig } from '@config/site';
 </BaseLayout>
 
 <script>
+  import { fetchInventory, type Inventory } from '@lib/inventory';
   import { readCart, writeCart as persistCart, updateCartCount, type CartItem } from '@lib/cart';
   import { trackEvent } from '@lib/analytics';
   import { getAttributionEventProperties } from '@lib/analytics/attribution';
@@ -104,7 +105,7 @@ import { siteConfig } from '@config/site';
   void accountRequest({ action: 'session' }).then(({ email }) => {
     if (email) document.querySelector<HTMLElement>('[data-email-option]')!.hidden = false;
   }).catch(() => { /* Guest checkout stays available. */ });
-  checkout?.addEventListener('click', () => {
+  function sendCopy() {
     if (!copy.checked || copy.disabled) return;
     const items = readCart().map(({ slug, quantity }) => ({ slug, quantity }));
     if (!items.length) return;
@@ -117,7 +118,7 @@ import { siteConfig } from '@config/site';
     }).catch(() => {
       result.textContent = 'Email unavailable. You can still confirm on WhatsApp.';
     }).finally(() => { copy.disabled = false; });
-  });
+  }
   const clearButton = document.querySelector('[data-cart-clear]');
 
   const whatsappNumber = checkout?.dataset.whatsappNumber ?? '';
@@ -167,6 +168,8 @@ import { siteConfig } from '@config/site';
 
   const productPath = (slug: string) => `/products/${String(slug || '').replace(/[^a-z0-9-]/gi, '')}`;
 
+  let inventory: Inventory | undefined;
+  const unavailable = (item: CartItem) => inventory && !inventory.get(item.slug)?.inStock;
   const createCartItem = (item: CartItem) => {
     const article = document.createElement('article');
     article.className = 'grid gap-4 rounded-card border border-ses-line bg-surface-container-lowest p-4 sm:grid-cols-[7rem_1fr_auto] sm:items-center';
@@ -200,6 +203,7 @@ import { siteConfig } from '@config/site';
     const unitPrice = document.createElement('p');
     unitPrice.className = 'mt-2 text-body-sm text-on-surface-variant';
     unitPrice.textContent = `${currency.format(item.price?.amount ?? 0)} each`;
+    if (unavailable(item)) unitPrice.textContent = 'Out of stock · Remove to continue or ask on WhatsApp';
     details.append(brand, title, unitPrice);
 
     const controls = document.createElement('div');
@@ -218,6 +222,7 @@ import { siteConfig } from '@config/site';
 
     const increase = document.createElement('button');
     increase.type = 'button';
+    increase.disabled = Boolean(unavailable(item));
     increase.className = 'size-9 rounded-control border border-ses-line text-on-surface hover:border-tertiary';
     increase.dataset.cartInc = String(item.slug || '');
     increase.setAttribute('aria-label', 'Increase quantity');
@@ -241,9 +246,12 @@ import { siteConfig } from '@config/site';
     const total = items.reduce((sum, item) => sum + (item.price?.amount ?? 0) * item.quantity, 0);
 
     if (totalItems) totalItems.textContent = String(count);
-    if (totalPrice) totalPrice.textContent = currency.format(total);
+    const blocked = items.some(unavailable);
+    if (totalPrice) totalPrice.textContent = blocked ? 'Check stock' : currency.format(total);
     if (checkout) {
-      checkout.href = items.length > 0 ? checkoutHref(items) : `https://wa.me/${whatsappNumber}`;
+      // Even opening in another tab must not send a stale quoted amount.
+      checkout.href = enquiryHref(items);
+      checkout.textContent = blocked ? 'ASK ABOUT STOCK ON WHATSAPP' : 'CONFIRM ORDER ON WHATSAPP';
       checkout.setAttribute('aria-disabled', String(items.length === 0));
       checkout.classList.toggle('pointer-events-none', items.length === 0);
       checkout.classList.toggle('opacity-50', items.length === 0);
@@ -300,6 +308,54 @@ import { siteConfig } from '@config/site';
     renderCart();
   });
 
-  window.addEventListener('storage', renderCart);
+  function enquiryHref(items: CartItem[]) {
+    const message = ['Hi MobDeals Kenya, please confirm price and availability for:',
+      ...items.map(item => item.name + ' × ' + item.quantity)].join('\n');
+    return 'https://wa.me/' + whatsappNumber + '?text=' + encodeURIComponent(message);
+  }
+
+  let checking: ReturnType<typeof fetchInventory> | undefined;
+  async function reconcile(openWhatsApp = false) {
+    if (!readCart().length) return;
+    if (checking) {
+      if (openWhatsApp && status) status.textContent = 'Checking prices. Please wait, then tap again.';
+      return;
+    }
+    checking = fetchInventory();
+    checkout?.setAttribute('aria-busy', 'true');
+    try {
+      inventory = await checking.catch(() => undefined);
+      const items = readCart();
+      if (!items.length) return;
+      let changed = false;
+      for (const item of items) {
+        const offer = inventory?.get(item.slug);
+        if (offer && offer.price !== item.price.amount) {
+          item.price.amount = offer.price;
+          changed = true;
+        }
+      }
+      if (changed && !writeCart(items)) return;
+      renderCart();
+      const blocked = items.some(unavailable);
+      if (status) status.textContent = !inventory ? 'Live prices unavailable. Ask us for a quote on WhatsApp.' :
+        blocked ? 'An item is out of stock. Remove it or ask about availability.' :
+        changed ? 'Prices changed. Please review your updated total before continuing.' : '';
+      if (!openWhatsApp || changed) return;
+      if (inventory && !blocked) {
+        sendCopy();
+        location.assign(checkoutHref(items));
+      } else location.assign(enquiryHref(items));
+    } finally {
+      checking = undefined;
+      checkout?.removeAttribute('aria-busy');
+    }
+  }
+  checkout?.addEventListener('click', event => {
+    event.preventDefault();
+    void reconcile(true);
+  });
+  window.addEventListener('storage', () => { renderCart(); void reconcile(); });
   renderCart();
+  void reconcile();
 </script>

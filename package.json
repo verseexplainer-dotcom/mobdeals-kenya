@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "npm run build:index && astro dev",
     "build:index": "node scripts/build-commerce-index.mjs",
+    "build:admin": "npm run build:index && node scripts/build-admin.mjs",
     "prebuild": "npm run build:index",
     "build": "astro build",
     "preview": "astro preview",

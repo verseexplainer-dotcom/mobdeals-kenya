@@ -20,7 +20,7 @@ const previous = product.price.compareAtAmount;
 const discount = previous && previous > product.price.amount
   ? Math.round((1 - product.price.amount / previous) * 100) : 0;
 ---
-<article class:list={['product-card', className]} data-price={product.price.amount}>
+<article class:list={['product-card', className]} data-offer={product.slug} data-previous={previous} data-price={product.price.amount}>
   <a href={href ?? '/products/' + product.slug} aria-label={`${ctaLabel}: ${product.name}, ${formatProductPrice(product.price)}`}>
     <div class="photo">
       <ProductImage image={image} category={product.category} priority={priority} />
@@ -29,7 +29,7 @@ const discount = previous && previous > product.price.amount
     <div class="copy">
       <div class="meta">
         <span>{product.condition === 'New' ? 'Brand new' : product.condition}</span>
-        <span class:list={{ available: product.inStock }}>{product.inStock ? 'In stock' : 'Check availability'}</span>
+        <span data-stock class:list={{ available: product.inStock }}>{product.inStock ? 'In stock' : 'Check availability'}</span>
       </div>
       <h3>{getModelName(product.name)}</h3>
       <p class="summary">{specs.join(' · ') || product.brand}</p>
@@ -44,6 +44,7 @@ const discount = previous && previous > product.price.amount
   </a>
 </article>
 <style>
+  [hidden] { display: none !important; }
   .product-card { min-width: 0; height: 100%; border-radius: clamp(16px, 2vw, 24px); background: white; color: #061b2b; box-shadow: 0 3px 12px #061b2b06; border: 1px solid #dfecee; transition: box-shadow .25s, border-color .25s; }
   .product-card a { display: flex; height: 100%; flex-direction: column; border-radius: inherit; overflow: hidden; }
   .photo { position: relative; aspect-ratio: 1.1; padding: 12% 7% 4%; background: radial-gradient(ellipse at 50% 44%, white, #ebf5f7 80%); overflow: hidden; }

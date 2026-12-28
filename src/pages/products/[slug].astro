@@ -38,11 +38,14 @@ const guideLinks: Record<string, string> = {
   'Latest Deals': '/shop',
   'Buying Guide': product.category === 'projectors' ? '/blog/projector-buying-kenya' : '/blog'
 };
-const productDetailsHtml = product.descriptionHtml?.trim().replace(
+const productDetailsHtml = product.descriptionHtml?.trim()
+  .replace(/(?:KES|KSh)\s*[\d,]+/gi, amount => Number(amount.replace(/\D/g, '')) === product.price.amount
+    ? '<span data-detail-price>' + amount + '</span>' : amount)
+  .replace(
   /href="#">([^<]+)<\/a>/g, (_, label: string) => `href="${guideLinks[label] ?? '/blog'}">${label}</a>`
 );
 const productUrl = absoluteUrl(`/products/${product.slug}`) ?? `/products/${product.slug}`;
-const whatsappMessage = encodeURIComponent(`Hi MobDeals Kenya, I would like to order ${product.name} (${formatProductPrice(product.price)}). Product link: ${productUrl}`);
+const whatsappMessage = encodeURIComponent(`Hi MobDeals Kenya, please confirm price and availability for ${product.name}. Product link: ${productUrl}`);
 const whatsappHref = `https://wa.me/${siteConfig.whatsappNumber}?text=${whatsappMessage}`;
 const cartProduct = {
   id: product.id,
@@ -63,14 +66,14 @@ const breadcrumbSchema = stringifyJsonLd(createBreadcrumbSchema([
 ---
 
 <BaseLayout seo={createProductSeo(product, catalog)}>
-  <script is:inline slot="head" type="application/ld+json" set:html={productSchema} />
+  <script is:inline data-product-schema slot="head" type="application/ld+json" set:html={productSchema} />
   <script is:inline slot="head" type="application/ld+json" set:html={breadcrumbSchema} />
 
   <div class="container-xl detail-page">
     <Breadcrumbs items={[{ label: 'Shop', href: '/shop' }, { label: category?.label ?? product.category, href: '/category/' + product.category }, { label: model }]} />
     <section class="product-overview" aria-labelledby="device-title">
       <ProductGallery product={product} />
-      <div class="purchase">
+      <div class="purchase" data-detail-slug={product.slug}>
         <div class="flex flex-wrap items-center gap-3">
           <span class="condition">{getProductConditionLabel(product.condition)}</span>
           <span class="stock">{product.inStock ? 'In stock' : 'Check availability'}</span>
@@ -88,9 +91,9 @@ const breadcrumbSchema = stringifyJsonLd(createBreadcrumbSchema([
             <span>Save {formatProductPrice({ amount: previous - product.price.amount, currency: product.price.currency })}</span>
           </>}
         </div>
-        <p class="note">{product.availabilityNote}</p>
+        <p class="note" role="status">{product.availabilityNote}</p>
         <div class="purchase-actions">
-          <button type="button" data-cart-add data-cart-product={JSON.stringify(cartProduct)} aria-label={`Add ${product.name} to cart`}>Add to cart</button>
+          <button disabled type="button" data-cart-add data-cart-product={JSON.stringify(cartProduct)} aria-label={`Add ${product.name} to cart`}>Add to cart</button>
           <a href={whatsappHref} target="_blank" rel="noreferrer">Order on WhatsApp ↗</a>
         </div>
         <div class="flex justify-between gap-4">
@@ -139,6 +142,10 @@ const breadcrumbSchema = stringifyJsonLd(createBreadcrumbSchema([
   .purchase { min-width: 0; }
   .condition, .stock, .pricing span { font-size: .8rem; font-weight: 650; }
   .condition { background: #061b2b; color: white; padding: .4rem .85rem; border-radius: 99px; }
+  .purchase-actions button[hidden], .pricing [hidden] { display: none; }
+  .purchase-actions button[hidden] + a { grid-column: 1 / -1; }
+  .stock.unavailable { color: #9d3823; }
+  .stock.unavailable::before { background: currentColor; }
   .stock { color: #006365; }
   .stock::before { content: ''; display: inline-block; width: .5rem; height: .5rem; margin-right: .45rem; background: #00a889; border-radius: 100%; }
   h1 { margin-block: 1rem .7rem; font-size: clamp(2.1rem,3.6vw,3.75rem); font-weight: 720; line-height: 1.06; letter-spacing: -.047em; overflow-wrap: anywhere; text-wrap: balance; }
@@ -150,6 +157,7 @@ const breadcrumbSchema = stringifyJsonLd(createBreadcrumbSchema([
   .note { font-size: .85rem; margin-top: .6rem; }
   .purchase-actions { display: grid; grid-template-columns: 1fr 1.2fr; align-items: stretch; gap: .6rem; margin: 1.5rem 0 .25rem; }
   .purchase-actions > * { cursor: pointer; display: grid; place-items: center; min-height: 52px; text-align: center; padding: .55rem .3rem; font-size: clamp(.76rem,1.2vw,.98rem); line-height: 1.3; border-radius: 999px; font-weight: 720; background: #ff6430; color: #061b2b; }
+  .purchase-actions a[aria-busy="true"] { opacity: .7; cursor: wait; }
   .purchase-actions a { background: #061b2b; color: white; }
   .purchase-actions > :hover { background: #006365; color: white; }
   .terms { border-top: 1px solid #cddfe6; margin-top: .8rem; padding-top: .8rem; }
@@ -169,6 +177,7 @@ const breadcrumbSchema = stringifyJsonLd(createBreadcrumbSchema([
   .description :global(ul) { list-style: disc; padding-left: 1.2rem; }
   .description :global(a) { color: #006365; text-decoration: underline; }
   @media(max-width: 899px) {
+    :global(body > [data-chat-open]) { bottom: calc(5.5rem + env(safe-area-inset-bottom)); }
     .purchase-actions { position: fixed; bottom: 0; inset-inline: 0; z-index: 35; background: #fffffffa; padding: .7rem 1rem calc(.7rem + env(safe-area-inset-bottom)); margin: 0; border-top: 1px solid #cddfe6; }
     :global(body:has(.detail-page) > footer) { padding-bottom: 5.5rem; }
   }

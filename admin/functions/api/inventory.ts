@@ -1,0 +1,50 @@
+import { account } from '../../../server/account/handler.ts';
+import { readObject } from '../../../server/http/body.ts';
+import { jsonResponse } from '../../../server/http/response.ts';
+import type { PagesContext, PagesEnv } from '../../../server/http/runtime.ts';
+import { liveCatalog, saveInventory } from '../../../server/inventory/catalog.ts';
+
+const origin = 'https://admin.mobdeals.co.ke';
+
+export async function inventory(request: Request, env: PagesEnv & { ADMIN_EMAIL?: string }, fetchImpl = fetch) {
+  const trace = crypto.randomUUID();
+  const reply = (status: number, data: object = {}) => jsonResponse(data, status, trace);
+  if (new URL(request.url).origin !== origin || request.headers.get('origin') !== origin ||
+      request.method !== 'POST' || request.headers.get('sec-fetch-site') === 'cross-site') return reply(403);
+  const owner = env.ADMIN_EMAIL?.trim().toLowerCase();
+  if (!owner) return reply(503);
+  const body = await readObject(request, 2048);
+  if (!body) return reply(400);
+
+  // Reuse the shop's verified email flow, rate limits and host-only HttpOnly
+  // cookie. Never forward arbitrary customer-account actions from this host.
+  const auth = (payload: object) => account(new Request(request.url, {
+    method: 'POST', headers: { origin, 'Content-Type': 'application/json',
+      cookie: request.headers.get('cookie') ?? '',
+      'cf-connecting-ip': request.headers.get('cf-connecting-ip') ?? '' },
+    body: JSON.stringify(payload)
+  }), env, trace, fetchImpl);
+  try {
+    const { action } = body;
+    if (action === 'logout') return await auth({ action });
+    if (action === 'code' || action === 'verify') {
+      if (typeof body.email !== 'string' || body.email.trim().toLowerCase() !== owner) return reply(403);
+      return await auth({ action, email: owner, code: body.code });
+    }
+    if (action !== 'list' && action !== 'save') return reply(400);
+    const session = await auth({ action: 'session' });
+    if (!session.ok) return reply(503);
+    if ((await session.json() as {email?: string}).email !== owner) return reply(401);
+    if (action === 'save') return reply(await saveInventory(env, body, fetchImpl));
+    const { products } = await liveCatalog(env, fetchImpl);
+    return reply(200, { products: products.map(({ slug, name, id, category, condition, specsSummary, priceKes, inStock, revision, updated }) =>
+      ({ slug, name, id, category, condition, priceKes, inStock, revision, updated,
+        display: specsSummary.find(spec => spec.startsWith('Display: '))?.slice(9) })) });
+  } catch {
+    return reply(503);
+  }
+}
+
+export function onRequestPost({ request, env }: PagesContext) {
+  return inventory(request, env);
+}
