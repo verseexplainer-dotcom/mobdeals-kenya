@@ -1,6 +1,6 @@
 import type { PagesEnv } from '../http/runtime.ts';
 import { hmacSha256Hex } from '../http/security.ts';
-import { getCatalogProductBySlug } from '../chat/catalog.ts';
+import type { CatalogProduct } from '../chat/catalog.ts';
 
 export async function sendEmail(env: PagesEnv, to: string, subject: string, text: string, event: string, fetchImpl = fetch) {
   const key = await hmacSha256Hex(env.CONTACT_HMAC_KEY!, JSON.stringify([event, to]));
@@ -17,13 +17,13 @@ export async function sendEmail(env: PagesEnv, to: string, subject: string, text
   if (!result.ok || !(await result.json() as { id?: string }).id) throw new Error('Email unavailable');
 }
 
-export function orderSummary(items: unknown) {
+export function orderSummary(items: unknown, products: CatalogProduct[]) {
   if (!Array.isArray(items) || !items.length || items.length > 25) return null;
   const lines = [];
   let total = 0;
   for (const item of items) {
-    const product = typeof item?.slug === 'string' && getCatalogProductBySlug(item.slug);
-    if (!product || !Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 99) return null;
+    const product = typeof item?.slug === 'string' && products.find(p => p.slug === item.slug);
+    if (!product || !product.inStock || !Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 99) return null;
     const amount = item.quantity * product.priceKes;
     lines.push(item.quantity + ' × ' + product.name + ' — KES ' + amount.toLocaleString('en-KE'));
     total += amount;

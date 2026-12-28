@@ -52,8 +52,13 @@ export function pagePath(base: string, page: number) {
 export function cataloguePages() {
   return catalogueListings().flatMap(({ products, ...listing }) => {
     const total = products.length;
+    // Map each listing to its existing low-price static batches. Live edits
+    // can move a card between batches without rebuilding the whole shop.
+    const priceOrder = total > pageSize
+      ? [...products].sort((a, b) => a.price.amount - b.price.amount).map(p => p.slug).join(' ')
+      : undefined;
     return Array.from({ length: Math.max(1, Math.ceil(total / pageSize)) }, (_, index) => ({
-      ...listing, total, page: index + 1, pathname: pagePath(listing.base, index + 1),
+      ...listing, priceOrder, total, page: index + 1, pathname: pagePath(listing.base, index + 1),
       products: products.slice(index * pageSize, (index + 1) * pageSize)
     }));
   });

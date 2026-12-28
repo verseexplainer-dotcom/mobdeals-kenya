@@ -101,6 +101,10 @@ const organizationSchema = stringifyJsonLd(createOrganizationSchema());
       </svg>
       <span class="hidden sm:inline">WhatsApp</span>
     </a>
+    <script>
+      import { initializeInventory } from '@lib/inventory';
+      initializeInventory();
+    </script>
     <CookieConsent />
     {showChatLauncher && <ChatLauncher />}
     {showFooter && <Footer />}

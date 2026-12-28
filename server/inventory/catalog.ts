@@ -1,0 +1,61 @@
+import { getCatalogIndex, getCatalogProductBySlug } from '../chat/catalog.ts';
+import type { PagesEnv } from '../http/runtime.ts';
+
+interface Edit {
+  slug: string;
+  revision: number;
+  price_kes: number;
+  in_stock: boolean;
+  edited_at: string;
+}
+
+async function rpc(env: PagesEnv, name: string, body: object, fetchImpl: typeof fetch) {
+  const key = env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!key || !env.SUPABASE_URL) throw new Error('Inventory not configured');
+  const response = await fetchImpl(env.SUPABASE_URL + '/rest/v1/rpc/' + name, {
+    method: 'POST',
+    headers: { apikey: key, Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body), signal: AbortSignal.timeout(4500)
+  });
+  if (!response.ok) throw new Error('Inventory unavailable');
+  return response.json();
+}
+
+export async function liveCatalog(env: PagesEnv, fetchImpl = fetch) {
+  const rows = await rpc(env, 'inventory_latest', {}, fetchImpl) as Edit[];
+  const changes = new Map(rows.map(row => [row.slug, row]));
+  const base = getCatalogIndex();
+  const products = base.products.map(product => {
+    const edit = changes.get(product.slug);
+    return {
+      ...product,
+      compareAtKes: product.compareAtKes && product.compareAtKes > (edit?.price_kes ?? product.priceKes)
+        ? product.compareAtKes : null,
+      revision: edit?.revision ?? 0,
+      updated: edit?.edited_at ?? null,
+      priceKes: edit?.price_kes ?? product.priceKes,
+      inStock: edit?.in_stock ?? product.inStock,
+      availabilityNote: edit && !edit.in_stock ? 'Out of stock' : product.availabilityNote
+    };
+  });
+  return { ...base, products };
+}
+
+// Keep standalone shop deployments usable until the database migration is enabled.
+export async function storefrontCatalog(env: PagesEnv, fetchImpl = fetch) {
+  return env.INVENTORY_ENABLED === 'true' ? liveCatalog(env, fetchImpl) : getCatalogIndex();
+}
+
+export async function saveInventory(env: PagesEnv, body: Record<string, unknown>, fetchImpl = fetch) {
+  const { slug, revision, priceKes, inStock } = body;
+  if (typeof slug !== 'string' || !getCatalogProductBySlug(slug) ||
+    typeof priceKes !== 'number' || !Number.isInteger(priceKes) || priceKes < 1 || priceKes > 2147483647 ||
+    typeof revision !== 'number' || !Number.isInteger(revision) || revision < 0 || revision >= 2147483647 ||
+    typeof inStock !== 'boolean') return 400;
+  const next = await rpc(env, 'inventory_save', {
+    item_slug: slug, expected_revision: revision, amount: priceKes, available: inStock
+  }, fetchImpl);
+  if (next === null) return 409;
+  if (next !== revision + 1) throw new Error('Save not confirmed');
+  return 200;
+}

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en-KE">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#061b2b">
+  <title>Inventory · MobDeals Kenya</title>
+  <link rel="icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+<header><div class="wrap"><img src="/mobdeals.webp" width="134" height="33" alt="MobDeals Kenya"><span>Admin</span>
+<button id="logout" hidden>Sign out</button></div></header>
+<main class="wrap">
+  <p id="notice" role="status">Checking your session…</p>
+  <button id="retry" hidden>Try again</button>
+  <form id="login" hidden>
+    <svg viewBox="0 0 24 24" width="36" height="36" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 15v2"/></svg>
+    <h1>Store sign in</h1>
+    <p>Use your authorised email to manage prices and stock.</p>
+    <label>Email address<input type="email" autocomplete="email" id="email" required></label>
+    <label id="code-label" hidden>Sign-in code<input inputmode="numeric" pattern="[0-9]{6,10}" maxlength="10" autocomplete="one-time-code" id="code"></label>
+    <button class="primary" id="submit-login">Email me a code</button>
+    <button type="button" id="reset" hidden>Use another email or resend</button>
+  </form>
+  <section id="dashboard" hidden>
+    <div class="title"><h1>Inventory</h1><button id="refresh"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 10a8 8 0 1 0-1 7M20 4v6h-6"/></svg>Refresh</button></div>
+    <div class="tools">
+      <label class="search"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+        <input type="search" id="query" aria-label="Search inventory" placeholder="Search model, brand or SKU" autocomplete="off"></label>
+      <select id="category" aria-label="Product category"><option value="">All categories</option></select>
+    </div>
+    <nav aria-label="Filter stock"><button data-filter="all" aria-pressed="true">All <span></span></button><button data-filter="in">In stock <span></span></button><button data-filter="out">Out of stock <span></span></button></nav>
+    <div class="results"><p role="status" id="count"></p><select aria-label="Sort products" id="sort"><option value="name">Name A–Z</option><option value="recent">Recently edited</option></select></div>
+    <div id="list"></div>
+    <button id="more">Show more products</button>
+  </section>
+</main>
+<template id="row"><form class="item">
+  <div class="identity"><a target="_blank" rel="noreferrer"></a><small></small></div>
+  <label class="price">KSh<input type="text" inputmode="numeric" aria-label="Price in Kenyan shillings" maxlength="13" required></label>
+  <button type="button" class="stock" role="switch"><span></span><b></b></button>
+  <button class="primary save" disabled>Save</button>
+  <div class="feedback" role="status"></div>
+</form></template>
+<div id="toast" role="status" hidden></div>
+</body>
+</html>

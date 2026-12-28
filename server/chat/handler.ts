@@ -1,4 +1,5 @@
-import { getCatalogIndex, getPolicyIndex } from './catalog.ts';
+import { storefrontCatalog } from '../inventory/catalog.ts';
+import { getPolicyIndex } from './catalog.ts';
 import { capabilities, type PagesEnv } from '../http/runtime.ts';
 import { readObject } from '../http/body.ts';
 import { answer } from './providers.ts';
@@ -105,7 +106,8 @@ export async function handleChatRequest({
       'Assistant capacity is limited. Please try later or continue on WhatsApp.', traceId);
   }
 
-  const catalogIndex = getCatalogIndex();
+  const catalogIndex = await storefrontCatalog(env, fetchImpl).catch(() => null);
+  if (!catalogIndex) return errorResponse(503, 'inventory_unavailable', 'Please confirm price and stock on WhatsApp.', traceId);
   const policyIndex = getPolicyIndex();
   const grounding = groundCatalogAndPolicies({
     query: sanitized.lastUserMessage,

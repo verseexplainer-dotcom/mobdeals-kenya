@@ -58,7 +58,7 @@ const chat = 'https://wa.me/' + siteConfig.whatsappNumber + '?text=' + encodeURI
         </select>
       </div>
     </div>
-    <Grid columns="catalog" data-shop-grid data-limit={pageSize} data-base={listing} data-total={total} data-page={page}>
+    <Grid columns="catalog" data-shop-grid data-price-order={Astro.props.priceOrder} data-limit={pageSize} data-base={listing} data-total={total} data-page={page}>
       {products.map((product, index) => <ProductCard product={product} priority={index < 2} />)}
     </Grid>
     {total > pageSize && (
@@ -77,6 +77,7 @@ const chat = 'https://wa.me/' + siteConfig.whatsappNumber + '?text=' + encodeURI
   <StoreServices />
 </div>
 <script>
+  import { applyCard, type Inventory } from '@lib/inventory';
   const grid = document.querySelector<HTMLElement>('[data-shop-grid]');
   const order = document.querySelector<HTMLSelectElement>('[data-catalog-order]');
   if (grid && order) {
@@ -90,6 +91,25 @@ const chat = 'https://wa.me/' + siteConfig.whatsappNumber + '?text=' + encodeURI
     let current = start;
     let active = 'default';
     const path = (page: number) => page === 1 ? base : base + '/page/' + page;
+
+    const priceOrder = grid.dataset.priceOrder?.split(' ') ?? [];
+    let inventory: Inventory | undefined;
+    document.addEventListener('inventory-ready', event => {
+      inventory = (event as CustomEvent<Inventory>).detail;
+      if (order.value !== 'default') void load(start, false);
+    });
+
+    async function batch(url: string) {
+      const response = await fetch(url);
+      if (!response.ok) throw new Error('Catalogue unavailable');
+      const template = document.createElement('template');
+      template.innerHTML = await response.text();
+      const fragment = template.content.querySelector<HTMLTemplateElement>('[data-batch]');
+      const source = fragment?.content ?? template.content.querySelector('[data-shop-grid]');
+      const cards = Array.from(source?.children ?? []) as HTMLElement[];
+      if (!cards.length) throw new Error('Empty batch');
+      return cards;
+    }
 
     async function load(page: number, append: boolean) {
       if (!grid || !order || !progress || order.disabled) return;
@@ -105,17 +125,19 @@ const chat = 'https://wa.me/' + siteConfig.whatsappNumber + '?text=' + encodeURI
             const direction = sort === 'low' ? 1 : -1;
             cards = [...original].sort((a, b) => direction * (Number(a.dataset.price) - Number(b.dataset.price)));
           }
+        } else if (sort !== 'default' && inventory && priceOrder.length) {
+          const direction = sort === 'low' ? 1 : -1;
+          const wanted = priceOrder.map((slug, index) => ({
+            slug, price: inventory?.get(slug)?.price ?? 0, batchNumber: Math.floor(index / step) + 1
+          })).sort((a, b) => direction * (a.price - b.price)).slice((page - 1) * step, page * step);
+          const numbers = new Set(wanted.map(item => item.batchNumber));
+          const sources = await Promise.all([...numbers].map(n => batch('/catalogue-order/low' + base + '/' + n)));
+          const bySlug = new Map(sources.flat().map(card => [card.dataset.offer, card]));
+          cards = wanted.map(item => bySlug.get(item.slug)!);
         } else {
-          const url = sort === 'default' ? path(page) : '/catalogue-order/' + sort + base + '/' + page;
-          const response = await fetch(url);
-          if (!response.ok) throw new Error('Catalogue unavailable');
-          const template = document.createElement('template');
-          template.innerHTML = await response.text();
-          const batch = template.content.querySelector<HTMLTemplateElement>('[data-batch]');
-          const source = batch?.content ?? template.content.querySelector('[data-shop-grid]');
-          cards = Array.from(source?.children ?? []);
-          if (!cards.length) throw new Error('Empty batch');
+          cards = await batch(sort === 'default' ? path(page) : '/catalogue-order/' + sort + base + '/' + page);
         }
+        cards.forEach(card => applyCard(card as HTMLElement));
         if (append) grid.append(...cards);
         else grid.replaceChildren(...cards);
         current = page;

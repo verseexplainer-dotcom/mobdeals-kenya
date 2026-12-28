@@ -1,3 +1,4 @@
+import { storefrontCatalog } from '../inventory/catalog.ts';
 import { readObject } from '../http/body.ts';
 import { capabilities, type PagesEnv } from '../http/runtime.ts';
 import { constantTimeEqual } from '../http/security.ts';
@@ -99,7 +100,7 @@ export async function account(request: Request, env: PagesEnv, traceId: string, 
     if (!user.id || !user.email || !user.email_confirmed_at) return unavailable();
     if (action === 'session') return ok({ email: user.email });
     const text = event ? 'MobDeals order ' + reference + '\n\n' + updates[status as keyof typeof updates] +
-      '\n\nQuestions? Contact support@mobdeals.co.ke.' : orderSummary(body.items);
+      '\n\nQuestions? Contact support@mobdeals.co.ke.' : orderSummary(body.items, (await storefrontCatalog(env, fetchImpl)).products);
     if (!text) return invalid();
     if (!(await reserve(env, request, 'order', user.id, fetchImpl)).allowed) return limited();
     await sendEmail(env, user.email, event ? 'MobDeals order ' + reference : 'Your MobDeals order request',

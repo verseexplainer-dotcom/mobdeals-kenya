@@ -181,6 +181,10 @@ const helpMessage = encodeURIComponent('Hello MobDeals Kenya, I could not find t
     render();
   };
 
+  document.addEventListener('inventory-ready', ({ detail }) => {
+    for (const product of searchableProducts) product.price = detail.get(product.slug)?.price ?? product.price;
+    runSearch(false);
+  });
   const params = new URLSearchParams(location.search);
   if (input) input.value = params.get('q') ?? '';
   controls.forEach((control) => {
