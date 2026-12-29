@@ -14,3 +14,6 @@
 
 /catalogue-order/*
   X-Robots-Tag: noindex
+
+/catalogue-item
+  X-Robots-Tag: noindex, nofollow

@@ -265,6 +265,12 @@ def main() -> None:
         if not service_key:
             raise SystemExit("SUPABASE_SERVICE_ROLE_KEY is required for --apply.")
         client = SupabaseRest(base_url, service_key, args.timeout)
+        # Never overwrite operator-owned metadata or reorder their galleries.
+        # inventory_latest exists on both sides of the managed catalogue rollout.
+        protected = {row["slug"] for row in client.request("POST", "/rpc/inventory_latest", {})}
+        report["skipped_inventory_edits"] = sum(row["slug"] in protected for row in products)
+        products = [row for row in products if row["slug"] not in protected]
+        images = [row for row in images if row["product_slug"] not in protected]
         returned_categories = client.upsert("product_categories", categories, "slug", args.batch_size)
         returned_products = client.upsert("products", products, "slug", args.batch_size)
         product_ids = {row["slug"]: row["id"] for row in returned_products}

@@ -29,7 +29,7 @@ const {
 } = Astro.props;
 
 const pathname = Astro.url.pathname === '/index.html' ? '/' : Astro.url.pathname.replace(/\.html$/, '');
-const storefront = pathname === '/' || /^\/(shop|category|products|search|brands)(\/|$)/.test(pathname);
+const storefront = pathname === '/catalogue-item' || pathname === '/' || /^\/(shop|category|products|search|brands)(\/|$)/.test(pathname);
 const meta = createSeoMeta({ pathname, ...seo });
 const usesDefaultImage = meta.image === new URL(siteConfig.defaultImage, siteConfig.siteUrl).toString();
 const organizationSchema = stringifyJsonLd(createOrganizationSchema());

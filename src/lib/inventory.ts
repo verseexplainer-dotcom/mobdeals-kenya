@@ -1,17 +1,18 @@
 import { formatProductPrice } from './products/format';
 
-type Offer = { price: number; inStock: boolean; category: string };
+type Detail = { name: string; brand: string; condition: string; specs: string; image: string; compareAtKes: number | null; featured: boolean };
+type Offer = { detail?: Detail; price: number; inStock: boolean; category: string };
 export type Inventory = Map<string, Offer>;
 const money = (amount: number) => formatProductPrice({ amount, currency: 'KES' });
 
 export async function fetchInventory(): Promise<Inventory> {
   const response = await fetch('/api/inventory', { cache: 'no-store', signal: AbortSignal.timeout(5000) });
   if (!response.ok) throw new Error('Inventory unavailable');
-  const rows: [string, number, boolean, string][] = await response.json();
-  if (!Array.isArray(rows) || !rows.length) throw new Error('Empty inventory');
-  return new Map(rows.map(([slug, price, inStock, category]) => {
+  const rows: [string, number, boolean, string, Detail?][] = await response.json();
+  if (!Array.isArray(rows)) throw new Error('Empty inventory');
+  return new Map(rows.map(([slug, price, inStock, category, detail]) => {
     if (!Number.isSafeInteger(price) || price < 1 || typeof inStock !== 'boolean') throw new Error('Invalid offer');
-    return [slug, { price, inStock, category }];
+    return [slug, { price, inStock, category, detail }];
   }));
 }
 
@@ -19,7 +20,30 @@ let current: Inventory | undefined;
 
 export function applyCard(card: HTMLElement) {
   const offer = current?.get(card.dataset.offer!);
+  if (!current) return;
+  card.hidden = !offer;
   if (!offer) return;
+  if (offer.detail) {
+    const d = offer.detail;
+    const name = card.querySelector('h3')!;
+    name.textContent = d.name;
+    card.querySelector('.summary')!.textContent = d.specs || d.brand;
+    card.querySelector('.meta span')!.textContent = d.condition;
+    const img = card.querySelector('img')!;
+    img.removeAttribute('srcset');
+    img.src = d.image;
+    img.alt = d.name;
+    const frame = card.querySelector<HTMLElement>('[data-product-image]')!;
+    frame.dataset.state = 'exact';
+    delete img.dataset.fallbackSrc;
+    const anchor = card.querySelector('a')!;
+    anchor.href = '/products/' + card.dataset.offer;
+    anchor.setAttribute('aria-label', d.name + ', ' + money(offer.price));
+    card.dataset.previous = String(d.compareAtKes ?? 0);
+    const del = card.querySelector('del') ?? document.createElement('del');
+    del.textContent = money(d.compareAtKes ?? 0);
+    card.querySelector('strong')!.before(del);
+  }
   const { price, inStock } = offer;
   const previous = Number(card.dataset.previous);
   const percent = previous > price ? Math.round((1 - price / previous) * 100) : 0;
@@ -104,6 +128,19 @@ export function initializeInventory() {
       return;
     }
     current = inventory;
+    const specimen = document.querySelector<HTMLElement>('[data-offer]') ??
+      document.querySelector<HTMLTemplateElement>('template[data-search-product-template]')?.content.querySelector<HTMLElement>('[data-offer]');
+    if (specimen && document.querySelector('[data-search-grid]')) {
+      for (const [slug, offer] of inventory) {
+        if (!offer.detail || document.querySelector('template[data-search-product-template="' + CSS.escape(slug) + '"]')) continue;
+        const template = document.createElement('template');
+        template.dataset.searchProductTemplate = slug;
+        const card = specimen.cloneNode(true) as HTMLElement;
+        card.dataset.offer = slug;
+        template.content.append(card);
+        document.body.append(template);
+      }
+    }
     document.querySelectorAll<HTMLElement>('[data-offer]').forEach(applyCard);
     document.querySelectorAll<HTMLTemplateElement>('template[data-search-product-template]').forEach(template => {
       const card = template.content.querySelector<HTMLElement>('[data-offer]');

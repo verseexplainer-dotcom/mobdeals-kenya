@@ -1,0 +1,54 @@
+import { batchError, slugPattern } from '../../admin/public/products.js';
+import type { PagesEnv } from '../http/runtime.ts';
+import { rpc } from './catalog.ts';
+
+export async function operations(env: PagesEnv, body: Record<string, unknown>, owner: string, backend: typeof fetch) {
+  const { action, slug, items } = body;
+  const call = (name: string, input: object) => rpc(env, name, input, backend);
+  const media = env.SUPABASE_URL + '/storage/v1/object/public/product-images/';
+  const invalid = (message = 'Check your entries') => ({ status: 400, data: { message } });
+  const ok = (data: object) => ({ status: 200, data });
+  if (action === 'list') {
+    const { q, category, stock, state, sort, offset } = body;
+    if ([q,category,stock,state,sort].some(v => v != null && (typeof v !== 'string' || v.length > 250)) ||
+      (offset != null && (!Number.isSafeInteger(offset) || Number(offset) < 0))) return invalid();
+    return ok({ ...await call('catalogue_admin', { params: { q, category, stock, state, sort, offset } }), media, managed: true });
+  }
+  if (action === 'product' && typeof slug === 'string' && slugPattern.test(slug)) {
+    const product = await call('catalogue_admin', { params: { slug } });
+    return product ? ok({ product }) : invalid('Unknown product');
+  }
+  if (action === 'label' && ['category','brand'].includes(String(body.kind)) && typeof body.label === 'string' &&
+    body.label.trim() && body.label.length <= 80 && typeof slug === 'string' && slug.length <= 80 &&
+    (body.kind === 'brand' || slugPattern.test(slug))) {
+    return ok({ saved: await call('catalogue_label', { kind: body.kind, label_text: body.label.trim(), category_slug: slug }) });
+  }
+  if (action === 'upload' && typeof body.image === 'string') {
+    const key = env.SUPABASE_SERVICE_ROLE_KEY;
+    if (!key || !env.SUPABASE_URL) throw Error();
+    let bytes: Uint8Array;
+    try { bytes = Uint8Array.from(atob(body.image), c => c.charCodeAt(0)); } catch { return invalid(); }
+    const header = new TextDecoder().decode(bytes.slice(0,16));
+    if (bytes.length < 24 || bytes.length > 750000 || !header.startsWith('RIFF') || !/^WEBPVP8[ LX]$/.test(header.slice(-8)) ||
+      new DataView(bytes.buffer).getUint32(4,true) !== bytes.length - 8) return invalid('Choose a WebP photo below 750 KB');
+    const path = 'admin/' + crypto.randomUUID() + '.webp';
+    const result = await backend(env.SUPABASE_URL + '/storage/v1/object/product-images/' + path, {
+      method: 'POST', body: new Blob([new Uint8Array(bytes)]), signal: AbortSignal.timeout(12000),
+      headers: { apikey: key, Authorization: 'Bearer ' + key, 'Content-Type': 'image/webp', 'Cache-Control': 'max-age=31536000' }
+    });
+    if (!result.ok) throw Error();
+    return ok({ path });
+  }
+  if ((action === 'write' || action === 'preview') && Array.isArray(items)) {
+    const error = batchError(items);
+    if (error) return invalid(error);
+    if (action === 'preview') {
+      const issues = await call('catalogue_check', { items });
+      return ok({ issues });
+    }
+    const saved = await call('catalogue_save', { items, operator_email: owner, media_base: media });
+    if (saved !== items.length) throw Error();
+    return ok({ saved });
+  }
+  return invalid();
+}

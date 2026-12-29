@@ -27,6 +27,18 @@
   </form>
   <section id="dashboard" hidden>
     <div class="title"><h1>Inventory</h1><button id="refresh"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 10a8 8 0 1 0-1 7M20 4v6h-6"/></svg>Refresh</button></div>
+    <section id="actions" hidden aria-label="Catalogue tools">
+      <div class="bar">
+        <button type="button" id="create" class="primary">+ New product</button>
+        <button type="button" id="import">Import CSV</button>
+        <button type="button" id="labels">Categories &amp; brands</button>
+        <button type="button" id="bulk" disabled>Bulk edit</button>
+      </div>
+      <div class="bar">
+        <select id="state" aria-label="Publication"><option value="">All statuses</option><option>draft</option><option>scheduled</option><option>published</option><option>archived</option></select>
+        <button type="button" id="low" aria-pressed="false">Low stock</button>
+      </div>
+    </section>
     <div class="tools">
       <label class="search"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
         <input type="search" id="query" aria-label="Search inventory" placeholder="Search model, brand or SKU" autocomplete="off"></label>
@@ -45,6 +57,14 @@
   <button class="primary save" disabled>Save</button>
   <div class="feedback" role="status"></div>
 </form></template>
+<dialog id="workspace" aria-labelledby="workspace-title">
+  <div class="bar"><h2 id="workspace-title"></h2><button id="close" aria-label="Close">Close ×</button></div>
+  <form id="work">
+    <div id="fields"></div>
+    <p id="error" role="alert"></p>
+    <button class="primary" id="commit">Save</button>
+  </form>
+</dialog>
 <div id="toast" role="status" hidden></div>
 </body>
 </html>

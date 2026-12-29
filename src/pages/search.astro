@@ -158,7 +158,8 @@ const helpMessage = encodeURIComponent('Hello MobDeals Kenya, I could not find t
     const sort = controlValue('sort');
 
     matchedProducts = searchableProducts.filter((product) => {
-      const haystack = normalize(`${product.name} ${product.brand} ${product.categoryLabel} ${product.specs}`);
+      if (product.removed) return false;
+      const haystack = normalize(`${product.name} ${product.slug} ${product.id ?? ""} ${product.brand} ${product.categoryLabel} ${product.specs}`);
       return (!query || haystack.includes(query))
         && (!category || product.category === category)
         && (!brand || product.brand === brand)
@@ -182,7 +183,28 @@ const helpMessage = encodeURIComponent('Hello MobDeals Kenya, I could not find t
   };
 
   document.addEventListener('inventory-ready', ({ detail }) => {
-    for (const product of searchableProducts) product.price = detail.get(product.slug)?.price ?? product.price;
+    const bySlug = new Map(searchableProducts.map(p => [p.slug,p]));
+    for (const product of searchableProducts) product.removed = !detail.has(product.slug);
+    for (const [slug, offer] of detail) {
+      let product = bySlug.get(slug);
+      if (offer.detail) {
+        if (!product) {
+          product = {slug,index:-1};
+          searchableProducts.push(product);
+          templatesBySlug.set(slug,document.querySelector('template[data-search-product-template="' + CSS.escape(slug) + '"]'));
+        }
+        const d = offer.detail;
+        Object.assign(product,d,{category:offer.category,categoryLabel:offer.category,specs:d.specs || ''});
+        for (const key of ['category','brand','condition']) {
+          const select = controls.find(c => c.name === key);
+          if (![...select.options].some(o => o.value === product[key])) {
+            select.add(new Option(product[key],product[key]));
+            if (params.get(key) === product[key]) select.value = product[key];
+          }
+        }
+      }
+      if (product) product.price = offer.price;
+    }
     runSearch(false);
   });
   const params = new URLSearchParams(location.search);

@@ -1,3 +1,4 @@
+import { catalogueTools } from './workspace.js';
 const $ = id => document.getElementById(id);
 const login = $('login');
 const notice = $('notice');
@@ -9,6 +10,9 @@ let stockFilter = 'all';
 let limit = 20;
 let toastTimer;
 let saving = false;
+let managed = false;
+let requestId = 0;
+const tools = catalogueTools({ $, api, toast, refresh: () => load() });
 
 function toast(message) {
   clearTimeout(toastTimer);
@@ -30,7 +34,8 @@ async function api(action, payload = {}) {
     409: 'This product changed elsewhere. Refresh to see its latest price and stock.',
     429: 'Too many attempts. Wait before trying again.'
   };
-  throw Object.assign(new Error(messages[response.status] || 'Service unavailable. Please retry.'), { status: response.status });
+  const detail = await response.json().catch(() => ({}));
+  throw Object.assign(new Error(detail.message || messages[response.status] || 'Service unavailable. Please retry.'), { status: response.status });
 }
 
 function resetCode() {
@@ -85,19 +90,26 @@ $('logout').onclick = async () => {
   } catch { toast('Sign out failed. Please try again.'); }
 };
 
-async function load() {
+async function load(append = false) {
+  const id = ++requestId;
+
   $('retry').hidden = login.hidden = true;
   $('refresh').disabled = true;
-  dashboard.inert = true;
+  dashboard.inert = !managed;
   notice.textContent = 'Loading inventory…';
   try {
-    const data = await api('list');
+    const data = await api('list', { q: $('query').value, category: $('category').value, sort: $('sort').value,
+      stock: stockFilter, state: $('state').value, offset: append ? products.length : 0 });
+    if (id !== requestId) return;
     if (!Array.isArray(data.products)) throw new Error();
-    products = data.products;
+    managed = Boolean(data.managed);
+    products = append ? products.concat(data.products) : data.products;
+    $('actions').hidden = !managed;
+    if (managed) tools.setData(data);
     // Preserve drafts when re-authenticating after the session expires.
     const category = $('category').value;
     $('category').replaceChildren(new Option('All categories', ''));
-    for (const key of [...new Set(products.map(p => p.category))].sort()) {
+    for (const key of data.categories ?? [...new Set(products.map(p => p.category))].sort()) {
       $('category').add(new Option(key === 'ups' ? 'UPS' : key[0].toUpperCase() + key.slice(1), key));
     }
     $('category').value = category;
@@ -105,13 +117,14 @@ async function load() {
     dashboard.hidden = $('logout').hidden = false;
     render();
   } catch (error) {
+    if (id !== requestId) return;
     if (error.status === 401) signIn();
     else {
       notice.textContent = 'Could not load inventory. Check your connection.';
       $('retry').hidden = false;
     }
   } finally {
-    dashboard.inert = $('refresh').disabled = false;
+    if (id === requestId) dashboard.inert = $('refresh').disabled = false;
   }
 }
 
@@ -123,7 +136,11 @@ function row(product) {
   const details = [product.category === 'ups' ? 'UPS' : product.category[0].toUpperCase() + product.category.slice(1), product.condition, product.display, '#' + product.id.slice(-8)].filter(Boolean);
   form.querySelector('small').textContent = details.join(' · ') + (product.updated ?
     ' · Edited ' + new Date(product.updated).toLocaleDateString('en-KE', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
-  const input = form.querySelector('input');
+  if (managed) {
+    tools.decorate(form, product);
+  }
+  const input = form.querySelector('.price input');
+  if (managed && product.quantity != null) form.querySelector('.stock').disabled = true;
   const stock = form.querySelector('.stock');
   const save = form.querySelector('.save');
   const feedback = form.querySelector('.feedback');
@@ -157,14 +174,22 @@ function row(product) {
     }
     if (Math.abs(priceKes / product.priceKes - 1) >= 0.3 &&
       !confirm('Change KSh ' + product.priceKes.toLocaleString('en-KE') + ' to KSh ' + priceKes.toLocaleString('en-KE') + '?')) return;
+    const reason = managed ? prompt('Reason for this change')?.trim() : '';
+    if (managed && !reason) return;
     saving = dashboard.inert = $('logout').disabled = true;
     save.textContent = 'Saving';
     feedback.textContent = '';
     try {
-      await api('save', { slug: product.slug, priceKes, inStock: draft.inStock, revision: draft.revision });
+      if (managed) {
+        const { product: previous } = await api('product', { slug: product.slug });
+        if (previous.revision !== draft.revision) throw Object.assign(Error('Product changed. Refresh and review.'), { status:409 });
+        delete previous.history;
+        await api('write', { items: [{ ...previous, priceKes, inStock:draft.inStock, reason,
+          compareAtKes: previous.compareAtKes > priceKes ? previous.compareAtKes : null }] });
+      } else await api('save', { slug: product.slug, priceKes, inStock: draft.inStock, revision: draft.revision });
       Object.assign(product, { priceKes, inStock: draft.inStock, revision: product.revision + 1, updated: new Date().toISOString() });
       edits.delete(product.slug);
-      render();
+      if (managed) await load(); else render();
       toast('Saved · KSh ' + priceKes.toLocaleString('en-KE') + (draft.inStock ? ' · In stock' : ' · Out of stock'));
     } catch (error) {
       save.textContent = 'Save';
@@ -178,6 +203,10 @@ function row(product) {
 }
 
 function render() {
+  if (managed) {
+    tools.render(products, stockFilter, row);
+    return;
+  }
   const terms = $('query').value.trim().toLowerCase().split(/\s+/);
   const category = $('category').value;
   const results = products.filter(p => {
@@ -197,9 +226,17 @@ function render() {
   $('more').hidden = visible.length <= limit;
 }
 
-for (const button of filters) button.onclick = () => { stockFilter = button.dataset.filter; limit = 20; render(); };
-$('query').oninput = $('category').onchange = $('sort').onchange = () => { limit = 20; render(); };
-$('more').onclick = () => { limit += 20; render(); };
+let debounce;
+const refreshResults = () => managed ? void load() : render();
+$('low').onclick = () => { stockFilter = stockFilter === 'low' ? 'all' : 'low'; refreshResults(); };
+for (const button of filters) button.onclick = () => { stockFilter = button.dataset.filter; limit = 20; refreshResults(); };
+$('query').oninput = $('category').onchange = $('state').onchange = $('sort').onchange = () => {
+  limit = 20;
+  clearTimeout(debounce);
+  if (managed) debounce = setTimeout(refreshResults, 300);
+  else render();
+};
+$('more').onclick = () => { if (managed) void load(true); else { limit += 20; render(); } };
 $('refresh').onclick = $('retry').onclick = () => { if (discard()) { edits.clear(); void load(); } };
 window.addEventListener('beforeunload', event => {
   if (edits.size) event.preventDefault();
