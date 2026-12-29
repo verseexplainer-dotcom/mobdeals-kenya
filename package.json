@@ -11,6 +11,7 @@
     "build:admin": "npm run build:index && node scripts/build-admin.mjs",
     "prebuild": "npm run build:index",
     "build": "astro build",
+    "postbuild": "node scripts/enable-catalogue.mjs --if-enabled",
     "preview": "astro preview",
     "dev:marketing": "node scripts/prepare-marketing.mjs && cd marketing && astro dev --port 4322",
     "prebuild:marketing": "npm run build:index",
