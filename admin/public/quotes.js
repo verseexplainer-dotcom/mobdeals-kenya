@@ -1,3 +1,4 @@
+import { salesTools } from './sales.js';
 import { calculateQuote } from './quote-math.js';
 
 const today = (days=0) => new Intl.DateTimeFormat('sv-SE',{timeZone:'Africa/Nairobi'}).format(Date.now()+days*86400000);
@@ -14,6 +15,7 @@ export function quotationTools({ $, api, fields, open, field, button, element, r
     const div = element('div'); div.className = 'bar wide'; div.append(...buttons); fields.append(div);
     return div;
   };
+  const sales=salesTools({ $,api,fields,open,field,button,element,run,values,action,bar,edit,sheet });
   async function write(doc) {
     const { id } = await api('quoteWrite',{doc});
     await preview(id);
@@ -34,6 +36,7 @@ export function quotationTools({ $, api, fields, open, field, button, element, r
         if (people) {
           card.append(element('strong',r.contact.name),element('p',[r.contact.type,r.contact.phone,r.contact.email].filter(Boolean).join(' · ')),
             button('New quotation',()=>edit({customerId:r.id,customer:r.contact})),action('History',()=>list('quotes',r.id)));
+          if (!$('orders').hidden) card.append(action('Enquiries',()=>sales.notes(r.id)),action('Orders',()=>sales.orders(r.id)));
         } else {
           card.append(action(r.number+' · '+r.name,()=>preview(r.id)),element('p',r.status+' · '+money(r.total)));
         }
@@ -48,24 +51,24 @@ export function quotationTools({ $, api, fields, open, field, button, element, r
     await load();
   }
 
-  function edit(source={}) {
+  function edit(source={},manual=false) {
     const id = source.id || crypto.randomUUID();
     let customerId = source.customerId;
     const lines = new Map();
     const collect = () => {
       const v = values();
       const customer = Object.fromEntries(Object.keys(customerFields).map(k=>[k,v[k]]));
-      return { id,revision:source.revision || 0,status:'draft',customer,customerId,issued:v.issued,validUntil:v.validUntil,
+      return { id,revision:source.revision || 0,status:'draft',customer,customerId,issued:v.issued ?? today(),validUntil:v.validUntil ?? today(),
         ...Object.fromEntries(Object.keys(terms).map(k=>[k,v[k]])),discount:Number(v.discount),delivery:Number(v.delivery),
         vatBps:Math.round(Number(v.vat)*100),items:[...lines.values()].map(({slug,name,qty,price,discount})=>({
           slug,name:name.value.trim(),quantity:qty.valueAsNumber,unitPrice:price.valueAsNumber,discount:discount.valueAsNumber
         })) };
     };
-    open(source.number || 'New quotation','Save draft',async()=>{
+    open(manual ? 'Manual order' : source.number || 'New quotation',manual ? 'Create order' : 'Save draft',async()=>{
       const doc = collect();
       calculateQuote(doc);
       if (doc.validUntil<doc.issued) throw Error('Validity must extend through the issue date.');
-      await write(doc);
+      if (manual) await sales.create(id,{manual:doc}); else await write(doc);
     });
     const contact = {};
     const customerSearch = field('find','Find an existing customer');
@@ -84,8 +87,8 @@ export function quotationTools({ $, api, fields, open, field, button, element, r
       contact[key] = field(key,label,source.customer?.[key] ?? (key==='type'?'Individual':''),type,['name','type'].includes(key));
       contact[key].maxLength = 300;
     }
-    field('issued','Issue date',source.issued ?? today(),'date',true);
-    field('validUntil','Valid until',source.validUntil ?? today(14),'date',true);
+    if (!manual) field('issued','Issue date',source.issued ?? today(),'date',true);
+    if (!manual) field('validUntil','Valid until',source.validUntil ?? today(14),'date',true);
     fields.append(element('h3','Items'));
     const lookup = field('productSearch','Search the catalogue');
     const products = element('div'); products.className = 'wide records';
@@ -123,20 +126,18 @@ export function quotationTools({ $, api, fields, open, field, button, element, r
     vat.step='0.01'; vat.max=100; vat.inputMode='decimal';
     fields.append(element('p','VAT applies to discounted goods before delivery. Rounded once to whole KSh.'),total);
     for (const [k,label] of Object.entries(terms)) field(k,label,source[k],'textarea');
+    if (manual) sales.fulfilment();
     fields.oninput = recalc;
     for (const item of source.items ?? []) add(item);
     recalc();
   }
 
-  async function preview(id) {
-    const q = await read({id});
-    if (!q) throw Error('Quotation unavailable');
-    open(q.number,'',null);
+  function sheet(q,order) {
     const page = element('article'); page.className='wide quote-sheet';
     const logo = new Image(); logo.src='/mobdeals.webp';logo.width=150;logo.alt='MobDeals Kenya';
     const b=q.business, c=q.customer;
-    page.append(logo,element('p',[b.address,b.phone,b.email].join(' · ')),element('h2','Quotation '+q.number),
-      element('strong',q.status.toUpperCase()+' · '+q.issued+' to '+q.validUntil),element('h3',c.name),
+    page.append(logo,element('p',[b.address,b.phone,b.email].join(' · ')),element('h2',(order ? 'Order ' : 'Quotation ')+q.number),
+      element('strong',q.status.toUpperCase()+' · '+q.issued+(order ? '' : ' to '+q.validUntil)),element('h3',c.name),
       element('p',[c.contact,c.phone,c.email,c.address,c.pin && 'KRA PIN '+c.pin].filter(Boolean).join(' · ')));
     const table = element('table');
     const head = table.createTHead().insertRow();
@@ -151,6 +152,8 @@ export function quotationTools({ $, api, fields, open, field, button, element, r
       const line=element('div',label); line.append(element('strong',money(value)));page.append(line);
     }
     for (const [k,label] of Object.entries(terms)) if(q[k]) page.append(element('h3',label),element('p',q[k]));
+    if (order) page.append(element('h3',order.method==='pickup' ? 'Collection' : 'Delivery'),
+      element('p',order.address),element('p',order.payment+' · '+money(order.paid)+' received · '+money(order.total-order.paid)+' outstanding'));
     page.append(element('p',b.siteUrl));
     fields.append(page);
     const controls = bar(button('Print / Save PDF',()=>{
@@ -159,7 +162,18 @@ export function quotationTools({ $, api, fields, open, field, button, element, r
       document.title=q.number; document.body.append(copy);
       window.addEventListener('afterprint',()=>{copy.remove();document.title=title;},{once:true});
       window.print();
-    }),button('Duplicate',()=>edit({...q,id:null,number:null,revision:0,issued:today(),validUntil:today(14)})));
+    }));
+    return controls;
+  }
+
+  async function preview(id) {
+    const q = await read({id});
+    if (!q) throw Error('Quotation unavailable');
+    open(q.number,'',null);
+    const controls=sheet(q);
+    const b=q.business, c=q.customer;
+    controls.append(button('Duplicate',()=>edit({...q,id:null,number:null,revision:0,issued:today(),validUntil:today(14)})));
+    if (!$('orders').hidden && q.status==='accepted') controls.append(button('Convert to order',()=>sales.convert(q)));
     if (q.status==='draft') controls.append(button('Edit draft',()=>edit(q)));
     if (['draft','sent'].includes(q.status) && q.validUntil>=today()) {
       const message = [b.name+' · '+q.number,'Valid through '+q.validUntil,...q.items.map(l=>l.quantity+' × '+l.name+' · '+money(l.subtotal)),

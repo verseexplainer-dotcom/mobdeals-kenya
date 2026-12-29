@@ -1,3 +1,4 @@
+import { salesInput } from './sales.ts';
 import { contentPayload } from './content.ts';
 import { quotePayload } from './quotations.ts';
 import { batchError, slugPattern } from '../../admin/public/products.js';
@@ -23,6 +24,14 @@ export async function operations(env: PagesEnv, body: Record<string, unknown>, o
     return ok({ revision:await call('content_save',{doc,editor:owner}) });
   }
   const quotations = env.QUOTATIONS_ENABLED === 'true';
+  const sales=quotations && env.SALES_ENABLED==='true';
+  if (sales && ['orderCreate','orderEvent','salesRead','report','interaction'].includes(String(action))) {
+    let input;
+    try { input=salesInput(action,body.doc as Record<string,unknown>); }
+    catch { return invalid('Check dates, amounts, delivery details and required fields.'); }
+    const args='doc' in input.args ? {...input.args,operator_email:owner} : input.args;
+    return ok({result:await call(input.name,args)});
+  }
   if (quotations && action === 'quoteRead') {
     const { id, customerId, q, kind, offset } = body;
     if (typeof q === 'string' && q.length > 200) return invalid();
@@ -40,7 +49,7 @@ export async function operations(env: PagesEnv, body: Record<string, unknown>, o
     const { q, category, stock, state, sort, offset } = body;
     if ([q,category,stock,state,sort].some(v => v != null && (typeof v !== 'string' || v.length > 250)) ||
       (offset != null && (!Number.isSafeInteger(offset) || Number(offset) < 0))) return invalid();
-    return ok({ ...await call('catalogue_admin', { params: { q, category, stock, state, sort, offset } }), media, managed: true, quotations, content });
+    return ok({ ...await call('catalogue_admin', { params: { q, category, stock, state, sort, offset } }), media, managed: true, quotations, content, sales });
   }
   if (action === 'product' && typeof slug === 'string' && slugPattern.test(slug)) {
     const product = await call('catalogue_admin', { params: { slug } });

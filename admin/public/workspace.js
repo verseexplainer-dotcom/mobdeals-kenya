@@ -248,6 +248,7 @@ export function catalogueTools({ $, api, toast, refresh }) {
   return {
     setData(next) {
       data = next;
+      $('orders').hidden = $('followups').hidden = $('reports').hidden = !next.sales;
       $('content').hidden = !next.content;
       $('quotes').hidden = $('customers').hidden = !next.quotations;
     },
