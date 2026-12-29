@@ -435,6 +435,12 @@ def main() -> None:
     report = prepared["report"]
     if args.apply:
         base_url, key = prepared["base_url"], prepared["service_key"]
+        request = urllib.request.Request(f"{base_url.rstrip('/')}/rest/v1/rpc/inventory_latest",
+            headers={"apikey": key, "Authorization": f"Bearer {key}"})
+        with urllib.request.urlopen(request, timeout=45) as response:
+            protected = {row["slug"] for row in json.load(response)}
+        if any(row["old_slug"] in protected or row["new_slug"] in protected for row in report["replacement_matches"]):
+            raise RuntimeError("This batch would replace a product with inventory history. Review the matches before applying.")
         with ThreadPoolExecutor(max_workers=8) as executor:
             futures = [executor.submit(upload_image, base_url, key, item["source_path"], item["storage_key"]) for item in manifest]
             results = [future.result() for future in as_completed(futures)]

@@ -58,10 +58,10 @@ const chat = 'https://wa.me/' + siteConfig.whatsappNumber + '?text=' + encodeURI
         </select>
       </div>
     </div>
-    <Grid columns="catalog" data-shop-grid data-price-order={Astro.props.priceOrder} data-limit={pageSize} data-base={listing} data-total={total} data-page={page}>
+    <Grid columns="catalog" data-shop-grid data-listing={Astro.props.listingOrder} data-price-order={Astro.props.priceOrder} data-limit={pageSize} data-base={listing} data-total={total} data-page={page}>
       {products.map((product, index) => <ProductCard product={product} priority={index < 2} />)}
     </Grid>
-    {total > pageSize && (
+    {total > 0 && (
       <nav class="pages" aria-label="Product pages">
         {page > 1 && <a class="store-link" rel="prev" href={pagePath(listing, page - 1)}>← Previous page</a>}
         <a class="more" rel="next" data-shop-load-more hidden={offset + products.length >= total}
@@ -85,7 +85,7 @@ const chat = 'https://wa.me/' + siteConfig.whatsappNumber + '?text=' + encodeURI
     const progress = document.querySelector('[data-shop-progress]');
     const original = [...grid.children] as HTMLElement[];
     const step = Number(grid.dataset.limit);
-    const total = Number(grid.dataset.total);
+    let total = Number(grid.dataset.total);
     const start = Number(grid.dataset.page);
     const base = grid.dataset.base!;
     let current = start;
@@ -94,9 +94,19 @@ const chat = 'https://wa.me/' + siteConfig.whatsappNumber + '?text=' + encodeURI
 
     const priceOrder = grid.dataset.priceOrder?.split(' ') ?? [];
     let inventory: Inventory | undefined;
+    const listing = grid.dataset.listing!.split(' ');
+    let live: string[] | undefined;
     document.addEventListener('inventory-ready', event => {
       inventory = (event as CustomEvent<Inventory>).detail;
-      if (order.value !== 'default') void load(start, false);
+      const [,type,category,filter] = base.split('/');
+      const extra = [...inventory].filter(([,o]) => o.detail && (type === 'shop' || (o.category === category &&
+        (!filter || [o.detail.brand,o.detail.name,o.detail.specs].join(' ').toLowerCase().includes(filter.replaceAll('-',' '))))));
+      const unchanged = listing.filter(slug => inventory!.has(slug) && !inventory!.get(slug)?.detail);
+      if (extra.length || unchanged.length !== listing.length || live) {
+        live = [...extra.sort((a,b) => Number(b[1].detail?.featured) - Number(a[1].detail?.featured)).map(([slug]) => slug), ...unchanged];
+        total = live.length;
+        void load(start,false);
+      } else if (order.value !== 'default') void load(start, false);
     });
 
     async function batch(url: string) {
@@ -119,7 +129,25 @@ const chat = 'https://wa.me/' + siteConfig.whatsappNumber + '?text=' + encodeURI
       progress.textContent = 'Loading products…';
       try {
         let cards: Element[];
-        if (total <= step || (sort === 'default' && page === start)) {
+        if (live && inventory) {
+          const ordered = [...live];
+          if (sort !== 'default') ordered.sort((a,b) => (sort === 'low' ? 1 : -1) * (inventory!.get(a)!.price - inventory!.get(b)!.price));
+          const wanted = ordered.slice((page-1)*step,page*step);
+          const bySlug = new Map(original.map(card => [card.dataset.offer,card]));
+          const sources = sort === 'default' || !priceOrder.length ? listing : priceOrder;
+          const batches = new Set(wanted.filter(slug => !bySlug.has(slug) && !inventory!.get(slug)?.detail)
+            .map(slug => Math.floor(sources.indexOf(slug)/step)+1));
+          await Promise.all([...batches].map(async n => {
+            for (const card of await batch(sources === listing ? path(n) : '/catalogue-order/low' + base + '/' + n)) {
+              bySlug.set(card.dataset.offer,card);
+            }
+          }));
+          cards = wanted.map(slug => {
+            const card = bySlug.get(slug) ?? original[0].cloneNode(true) as HTMLElement;
+            card.dataset.offer = slug;
+            return card;
+          });
+        } else if (total <= step || (sort === 'default' && page === start)) {
           cards = [...original];
           if (sort !== 'default') {
             const direction = sort === 'low' ? 1 : -1;
@@ -147,7 +175,7 @@ const chat = 'https://wa.me/' + siteConfig.whatsappNumber + '?text=' + encodeURI
         if (more) {
           more.hidden = current * step >= total;
           if (more.hidden) more.removeAttribute('href');
-          else more.href = path(current + 1);
+          else more.href = live && current * step >= Number(grid.dataset.total) ? '/search' : path(current + 1);
         }
       } catch {
         order.value = active;

@@ -9,7 +9,7 @@ interface Edit {
   edited_at: string;
 }
 
-async function rpc(env: PagesEnv, name: string, body: object, fetchImpl: typeof fetch) {
+export async function rpc(env: PagesEnv, name: string, body: object, fetchImpl: typeof fetch) {
   const key = env.SUPABASE_SERVICE_ROLE_KEY;
   if (!key || !env.SUPABASE_URL) throw new Error('Inventory not configured');
   const response = await fetchImpl(env.SUPABASE_URL + '/rest/v1/rpc/' + name, {
@@ -17,7 +17,7 @@ async function rpc(env: PagesEnv, name: string, body: object, fetchImpl: typeof 
     headers: { apikey: key, Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
     body: JSON.stringify(body), signal: AbortSignal.timeout(4500)
   });
-  if (!response.ok) throw new Error('Inventory unavailable');
+  if (!response.ok) throw Object.assign(new Error('Inventory unavailable'), { status: response.status });
   return response.json();
 }
 
@@ -43,6 +43,7 @@ export async function liveCatalog(env: PagesEnv, fetchImpl = fetch) {
 
 // Keep standalone shop deployments usable until the database migration is enabled.
 export async function storefrontCatalog(env: PagesEnv, fetchImpl = fetch) {
+  if (env.CATALOGUE_ENABLED === 'true') return publishedCatalog(env, fetchImpl);
   return env.INVENTORY_ENABLED === 'true' ? liveCatalog(env, fetchImpl) : getCatalogIndex();
 }
 
@@ -58,4 +59,42 @@ export async function saveInventory(env: PagesEnv, body: Record<string, unknown>
   if (next === null) return 409;
   if (next !== revision + 1) throw new Error('Save not confirmed');
   return 200;
+}
+
+export interface PublishedChange {
+  slug: string;
+  visible: boolean;
+  priceKes: number;
+  revision: number;
+  updated: string;
+  inStock: boolean;
+  detail: null | {
+    id: string; name: string; category: string; brand: string; condition: string;
+    featured: boolean; warranty: string; specs: string; image: string; compareAtKes: number | null;
+  };
+  description?: string;
+  seoTitle?: string;
+  seoDescription?: string;
+  images?: string[];
+}
+
+async function publishedCatalog(env: PagesEnv, backend: typeof fetch) {
+  const changes: PublishedChange[] = await rpc(env, 'catalogue_changes', {}, backend);
+  const base = getCatalogIndex();
+  const bySlug = new Map(base.products.map(p => [p.slug,p]));
+  for (const row of changes) {
+    const { slug, detail, priceKes, inStock } = row;
+    const original = bySlug.get(slug);
+    if (!row.visible) { bySlug.delete(slug); continue; }
+    const product = detail ? {
+      ...detail, slug, conditionLabel: detail.condition, warranty: detail.warranty || '',
+      specsSummary: (detail.specs || '').split(/[;|\n]/).map(s => s.trim()).filter(Boolean), highlights: [],
+      detail
+    } : original;
+    if (!product) continue;
+    bySlug.set(slug, { ...product, priceKes, inStock,
+      compareAtKes: (product.compareAtKes ?? 0) > priceKes ? product.compareAtKes : null,
+      availabilityNote: inStock ? 'In stock' : 'Out of stock' });
+  }
+  return { ...base, productCount: bySlug.size, products: [...bySlug.values()] };
 }

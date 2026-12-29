@@ -1,3 +1,4 @@
+import { operations } from '../../../server/inventory/operations.ts';
 import { account } from '../../../server/account/handler.ts';
 import { readObject } from '../../../server/http/body.ts';
 import { jsonResponse } from '../../../server/http/response.ts';
@@ -13,7 +14,8 @@ export async function inventory(request: Request, env: PagesEnv & { ADMIN_EMAIL?
       request.method !== 'POST' || request.headers.get('sec-fetch-site') === 'cross-site') return reply(403);
   const owner = env.ADMIN_EMAIL?.trim().toLowerCase();
   if (!owner) return reply(503);
-  const body = await readObject(request, 2048);
+  const managed = env.CATALOGUE_ENABLED === 'true';
+  const body = await readObject(request, managed ? 1100000 : 2048);
   if (!body) return reply(400);
 
   // Reuse the shop's verified email flow, rate limits and host-only HttpOnly
@@ -31,16 +33,21 @@ export async function inventory(request: Request, env: PagesEnv & { ADMIN_EMAIL?
       if (typeof body.email !== 'string' || body.email.trim().toLowerCase() !== owner) return reply(403);
       return await auth({ action, email: owner, code: body.code });
     }
-    if (action !== 'list' && action !== 'save') return reply(400);
+    if (!managed && action !== 'list' && action !== 'save') return reply(400);
     const session = await auth({ action: 'session' });
     if (!session.ok) return reply(503);
     if ((await session.json() as {email?: string}).email !== owner) return reply(401);
+    if (managed) {
+      const { status, data } = await operations(env, body, owner, fetchImpl);
+      return reply(status, data);
+    }
     if (action === 'save') return reply(await saveInventory(env, body, fetchImpl));
     const { products } = await liveCatalog(env, fetchImpl);
     return reply(200, { products: products.map(({ slug, name, id, category, condition, specsSummary, priceKes, inStock, revision, updated }) =>
       ({ slug, name, id, category, condition, priceKes, inStock, revision, updated,
         display: specsSummary.find(spec => spec.startsWith('Display: '))?.slice(9) })) });
-  } catch {
+  } catch (error) {
+    if (managed && error instanceof Error && 'status' in error && [400,409].includes(Number(error.status))) return reply(Number(error.status));
     return reply(503);
   }
 }

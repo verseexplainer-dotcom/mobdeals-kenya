@@ -1,0 +1,40 @@
+---
+import '@styles/product-detail.css';
+import BaseLayout from '@layouts/BaseLayout.astro';
+---
+<BaseLayout seo={{ title:'MD_ITEM_TITLE', description:'MD_ITEM_SUMMARY', pathname:'/products/MD_ITEM_SLUG', image:'https://shop.mobdeals.co.ke/MD_ITEM_PHOTO' }}>
+  <script is:inline data-product-schema slot="head" type="application/ld+json" set:html={JSON.stringify('MD_ITEM_SCHEMA')} />
+  <div class="container-xl detail-page">
+    <a class="store-link" href="/shop">← Shop</a>
+    <section class="product-overview">
+      <div class="min-w-0">
+        <img class="w-full rounded-3xl bg-white object-contain aspect-square" data-main-photo src="MD_ITEM_PHOTO" width="800" height="800" alt="MD_ITEM_NAME" />
+        <div class="flex flex-wrap gap-2 mt-3" data-thumbs set:html={'MD_ITEM_THUMBS'} />
+      </div>
+      <div class="purchase" data-detail-slug="MD_ITEM_SLUG">
+        <div class="flex gap-3 items-center"><span class="condition">MD_ITEM_CONDITION</span><span class="stock">MD_ITEM_STOCK</span></div>
+        <h1 data-analytics-product data-item-id="MD_ITEM_SKU" data-item-name="MD_ITEM_NAME" data-item-brand="MD_ITEM_BRAND" data-item-category="MD_ITEM_CATEGORY" data-item-price="MD_ITEM_PRICE">MD_ITEM_NAME</h1>
+        <p class="highlights whitespace-pre-line">MD_ITEM_SPECS</p>
+        <div class="pricing"><strong>MD_ITEM_MONEY</strong></div>
+        <p class="note" role="status">Confirm availability before payment.</p>
+        <div class="purchase-actions">
+          <button type="button" disabled data-cart-add data-cart-product="MD_ITEM_CART">Add to cart</button>
+          <a href="MD_ITEM_WHATSAPP" rel="noreferrer">Order on WhatsApp ↗</a>
+        </div>
+        <div class="flex justify-between"><a class="store-link" href="/cart">View cart →</a><a href="/contact" class="store-link">Talk to support ↗</a></div>
+        <div class="terms">
+          <div><strong>Warranty</strong><a href="/warranty">MD_ITEM_WARRANTY ↗</a></div>
+          <div><strong>Pickup</strong><a href="/store">Moi Avenue, Nairobi ↗</a></div>
+          <div><strong>Delivery</strong><a href="/delivery">Across Kenya ↗</a></div>
+        </div>
+        <p class="description mt-6 whitespace-pre-line break-words">MD_ITEM_DESCRIPTION</p>
+      </div>
+    </section>
+  </div>
+</BaseLayout>
+<script>
+  const main = document.querySelector<HTMLImageElement>('[data-main-photo]');
+  document.querySelectorAll<HTMLButtonElement>('[data-thumbs] button').forEach(btn => {
+    btn.onclick = () => { if (main) main.src = btn.querySelector('img')!.src; };
+  });
+</script>
