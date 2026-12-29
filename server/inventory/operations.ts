@@ -1,3 +1,4 @@
+import { quotePayload } from './quotations.ts';
 import { batchError, slugPattern } from '../../admin/public/products.js';
 import type { PagesEnv } from '../http/runtime.ts';
 import { rpc } from './catalog.ts';
@@ -8,11 +9,25 @@ export async function operations(env: PagesEnv, body: Record<string, unknown>, o
   const media = env.SUPABASE_URL + '/storage/v1/object/public/product-images/';
   const invalid = (message = 'Check your entries') => ({ status: 400, data: { message } });
   const ok = (data: object) => ({ status: 200, data });
+  const quotations = env.QUOTATIONS_ENABLED === 'true';
+  if (quotations && action === 'quoteRead') {
+    const { id, customerId, q, kind, offset } = body;
+    if (typeof q === 'string' && q.length > 200) return invalid();
+    return ok({ result: await call('quote_read',{ params:{ id,customerId,q,kind,offset } }) });
+  }
+  if (quotations && action === 'quoteWrite') {
+    let doc;
+    try { doc = quotePayload(body.doc as Record<string,unknown>); }
+    catch { return invalid('Check customer, dates, tax, quantities and discounts.'); }
+    const id = await call('quote_write',{ doc, actor_email:owner });
+    if (id !== doc.id) throw Error();
+    return ok({ id });
+  }
   if (action === 'list') {
     const { q, category, stock, state, sort, offset } = body;
     if ([q,category,stock,state,sort].some(v => v != null && (typeof v !== 'string' || v.length > 250)) ||
       (offset != null && (!Number.isSafeInteger(offset) || Number(offset) < 0))) return invalid();
-    return ok({ ...await call('catalogue_admin', { params: { q, category, stock, state, sort, offset } }), media, managed: true });
+    return ok({ ...await call('catalogue_admin', { params: { q, category, stock, state, sort, offset } }), media, managed: true, quotations });
   }
   if (action === 'product' && typeof slug === 'string' && slugPattern.test(slug)) {
     const product = await call('catalogue_admin', { params: { slug } });

@@ -4,6 +4,7 @@ export interface PagesEnv {
   ACCOUNTS_ENABLED?: string;
   CHAT_ENABLED?: string;
   CATALOGUE_ENABLED?: string;
+  QUOTATIONS_ENABLED?: string;
   INVENTORY_ENABLED?: string;
   SUPABASE_URL?: string;
   SUPABASE_SERVICE_ROLE_KEY?: string;

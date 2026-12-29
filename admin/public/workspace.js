@@ -1,3 +1,4 @@
+import { quotationTools } from './quotes.js';
 import { batchError, columns, csvProducts, readCSV } from './products.js';
 
 const money = n => 'KSh ' + n.toLocaleString('en-KE');
@@ -46,13 +47,14 @@ export function catalogueTools({ $, api, toast, refresh }) {
     $('error').textContent = '';
     try { await task(); }
     catch (error) {
-      $('error').textContent = error.status === 409 ? 'Duplicate SKU, slug or stale revision. Refresh and review before retrying.' :
+      $('error').textContent = error.status === 409 ? 'Conflict. Check for duplicate SKUs or slugs, changed records and quotation dates, then refresh.' :
         error.status === 401 ? 'Session expired. Close and refresh to sign in again.' : error.message || 'Check your connection and try again.';
     } finally { busy = form.inert = false; }
   }
   function open(title, action, handler) {
     $('workspace-title').textContent = title;
     $('error').textContent = '';
+    fields.oninput = null;
     fields.replaceChildren();
     dirty = false;
     submit = handler;
@@ -240,8 +242,12 @@ export function catalogueTools({ $, api, toast, refresh }) {
       commit.disabled = false;
     });
   };
+  quotationTools({ $,api,fields,open,field,button,element,run,values });
   return {
-    setData(next) { data = next; },
+    setData(next) {
+      data = next;
+      $('quotes').hidden = $('customers').hidden = !next.quotations;
+    },
     decorate(form,p) {
       form.classList.add('managed');
       const identity = form.querySelector('.identity');
