@@ -1,6 +1,6 @@
 # Mobile inventory admin
 
-The admin and shop are separate Cloudflare Pages projects. The admin is a small static page with a same-origin POST handler. Only the production admin hostname and a verified, server-configured owner email are accepted. Sign-in uses the existing rate-limited Supabase one-time code and Resend flow. Sessions use a host-only, HTTP-only cookie with a maximum lifetime of one hour.
+The admin and shop are separate Cloudflare Pages projects. The admin is a small static page with a same-origin POST handler. The production admin hostname and a verified, server-configured owner email are required by default. See [expanded operations](admin-operations.md) for current release flags, staff permissions and managed products. Sign-in uses the existing rate-limited Supabase one-time code and Resend flow. Sessions use a host-only, HTTP-only cookie with a maximum lifetime of one hour.
 
 ## Daily workflow
 
@@ -11,7 +11,7 @@ The admin and shop are separate Cloudflare Pages projects. The admin is a small 
 
 The admin lists the published catalogue from the same generated index used by the shop. Deploy both projects from the same revision when product membership changes. Each save appends both values under the product slug with a revision number. Imports cannot overwrite the history. Keep slugs stable and never reuse one for a different device. To correct a mistake, save the previous values as a new edit.
 
-## Release after review
+## Original inventory-only deployment
 
 - Verify the linked MobDeals Supabase project and inspect remote migration history. Apply only the new inventory migration in this change. The linked project's history has gaps for two older catalogue migrations. Reconcile these independently before a full database push. Do not use an indiscriminate include-all push. The existing account mail quota migration must be present.
 - In the shop Pages production environment set `INVENTORY_ENABLED=true` alongside its existing server-only Supabase configuration. Deploy the shop and check that `GET /api/inventory` returns current products. Without the flag the shop uses build-time prices. Enable the shop before publishing the admin.

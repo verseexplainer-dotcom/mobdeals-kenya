@@ -1,15 +1,52 @@
+import { emailAddress, type Role } from './permissions.ts';
+import { salesInput } from './sales.ts';
+import { contentPayload } from './content.ts';
 import { quotePayload } from './quotations.ts';
 import { batchError, slugPattern } from '../../admin/public/products.js';
 import type { PagesEnv } from '../http/runtime.ts';
 import { rpc } from './catalog.ts';
 
-export async function operations(env: PagesEnv, body: Record<string, unknown>, owner: string, backend: typeof fetch) {
+export async function operations(env: PagesEnv, body: Record<string, unknown>, actor: string, backend: typeof fetch, role: Role) {
   const { action, slug, items } = body;
   const call = (name: string, input: object) => rpc(env, name, input, backend);
   const media = env.SUPABASE_URL + '/storage/v1/object/public/product-images/';
   const invalid = (message = 'Check your entries') => ({ status: 400, data: { message } });
   const ok = (data: object) => ({ status: 200, data });
-  const quotations = env.QUOTATIONS_ENABLED === 'true';
+  const staff=role==='owner' && env.STAFF_ENABLED==='true';
+  if (staff && action==='staffChange') {
+    const address=emailAddress(body.email);
+    const {permission,revision}=body;
+    if (!address || address===actor || typeof permission!=='string' || !['sales','inventory','content','revoked'].includes(permission) ||
+        typeof revision!=='number' || !Number.isSafeInteger(revision) || revision<0) return invalid('Check staff email and permission.');
+    return ok({revision:await call('staff_change',{address,expected:revision,access_level:permission,operator_email:actor})});
+  }
+  if (staff && (action==='activity' || action==='staffList')) {
+    const offset=body.offset ?? 0;
+    if (typeof offset!=='number' || !Number.isSafeInteger(offset) || offset<0) return invalid();
+    return ok({rows:await call(action==='activity'?'admin_activity':'staff_directory',{skip_rows:offset})});
+  }
+  const content = env.CONTENT_ENABLED === 'true' && (role==='owner' || role==='content');
+  if (content && action === 'contentList') {
+    const { offset } = body;
+    if (offset != null && (!Number.isSafeInteger(offset) || Number(offset)<0)) return invalid();
+    return ok({ rows: await call('content_history',{params:{slug,offset}}) });
+  }
+  if (content && action === 'contentSave') {
+    let doc;
+    try { doc=contentPayload(body.doc as Record<string,unknown>); }
+    catch { return invalid('Check slug, text length, schedule and paired link label and shop path.'); }
+    return ok({ revision:await call('content_save',{doc,editor:actor}) });
+  }
+  const quotations = env.QUOTATIONS_ENABLED === 'true' && (role==='owner' || role==='sales');
+  const sales=quotations && env.SALES_ENABLED==='true';
+  if (action==='report' && role!=='owner') return {status:403,data:{}};
+  if (sales && ['orderCreate','orderEvent','salesRead','report','interaction'].includes(String(action))) {
+    let input;
+    try { input=salesInput(action,body.doc as Record<string,unknown>); }
+    catch { return invalid('Check dates, amounts, delivery details and required fields.'); }
+    const args='doc' in input.args ? {...input.args,operator_email:actor} : input.args;
+    return ok({result:await call(input.name,args)});
+  }
   if (quotations && action === 'quoteRead') {
     const { id, customerId, q, kind, offset } = body;
     if (typeof q === 'string' && q.length > 200) return invalid();
@@ -19,7 +56,7 @@ export async function operations(env: PagesEnv, body: Record<string, unknown>, o
     let doc;
     try { doc = quotePayload(body.doc as Record<string,unknown>); }
     catch { return invalid('Check customer, dates, tax, quantities and discounts.'); }
-    const id = await call('quote_write',{ doc, actor_email:owner });
+    const id = await call('quote_write',{ doc, actor_email:actor });
     if (id !== doc.id) throw Error();
     return ok({ id });
   }
@@ -27,7 +64,12 @@ export async function operations(env: PagesEnv, body: Record<string, unknown>, o
     const { q, category, stock, state, sort, offset } = body;
     if ([q,category,stock,state,sort].some(v => v != null && (typeof v !== 'string' || v.length > 250)) ||
       (offset != null && (!Number.isSafeInteger(offset) || Number(offset) < 0))) return invalid();
-    return ok({ ...await call('catalogue_admin', { params: { q, category, stock, state, sort, offset } }), media, managed: true, quotations });
+    const capabilities={role,media,managed:true,quotations,content,sales,staff};
+    if (role==='sales' || role==='content') {
+      const products=role==='sales' && stock==='in' ? await call('sales_products',{needle:q || ''}) : [];
+      return ok({...capabilities,products,categories:[],total:0,counts:{}});
+    }
+    return ok({ ...await call('catalogue_admin', { params: { q, category, stock, state, sort, offset } }), ...capabilities });
   }
   if (action === 'product' && typeof slug === 'string' && slugPattern.test(slug)) {
     const product = await call('catalogue_admin', { params: { slug } });
@@ -61,7 +103,7 @@ export async function operations(env: PagesEnv, body: Record<string, unknown>, o
       const issues = await call('catalogue_check', { items });
       return ok({ issues });
     }
-    const saved = await call('catalogue_save', { items, operator_email: owner, media_base: media });
+    const saved = await call('catalogue_save', { items, operator_email: actor, media_base: media });
     if (saved !== items.length) throw Error();
     return ok({ saved });
   }

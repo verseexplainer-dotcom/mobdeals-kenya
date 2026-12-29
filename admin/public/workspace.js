@@ -1,3 +1,5 @@
+import { staffTools } from './staff.js';
+import { contentTools } from './content.js';
 import { quotationTools } from './quotes.js';
 import { batchError, columns, csvProducts, readCSV } from './products.js';
 
@@ -47,6 +49,7 @@ export function catalogueTools({ $, api, toast, refresh }) {
     $('error').textContent = '';
     try { await task(); }
     catch (error) {
+      if (!dialog.open) open('Unable to open this view','',null);
       $('error').textContent = error.status === 409 ? 'Conflict. Check for duplicate SKUs or slugs, changed records and quotation dates, then refresh.' :
         error.status === 401 ? 'Session expired. Close and refresh to sign in again.' : error.message || 'Check your connection and try again.';
     } finally { busy = form.inert = false; }
@@ -242,10 +245,20 @@ export function catalogueTools({ $, api, toast, refresh }) {
       commit.disabled = false;
     });
   };
+  staffTools({ $,api,fields,open,field,element,button,run,values });
+  contentTools({ $,api,open,field,fields,values,element,button,run,compress,media:()=>data.media });
   quotationTools({ $,api,fields,open,field,button,element,run,values });
   return {
     setData(next) {
       data = next;
+      const inventory=next.role==='owner' || next.role==='inventory';
+      for (const id of ['create','import','labels','bulk','inventory-controls']) $(id).hidden=!inventory;
+      $('low').parentNode.hidden=!inventory;
+      $('dashboard').querySelector('h1').textContent=inventory ? 'Inventory' : next.role==='sales' ? 'Sales' : 'Content';
+      $('staff').hidden=!next.staff;
+      $('orders').hidden = $('followups').hidden = !next.sales;
+      $('reports').hidden=!next.sales || next.role!=='owner';
+      $('content').hidden = !next.content;
       $('quotes').hidden = $('customers').hidden = !next.quotations;
     },
     decorate(form,p) {
@@ -270,6 +283,7 @@ export function catalogueTools({ $, api, toast, refresh }) {
       choose.append(edit);
     },
     render(products,stock,row) {
+      if ($('inventory-controls').hidden) { $('list').replaceChildren(); return; }
       for (const btn of document.querySelectorAll('[data-filter]')) {
         btn.setAttribute('aria-pressed',String(stock === btn.dataset.filter));
         btn.querySelector('span').textContent = data.counts[btn.dataset.filter];

@@ -127,3 +127,9 @@ body>.quote-sheet{display:none}
   .quote-sheet tr,.quote-sheet>div{break-inside:avoid}
   .quote-sheet table{font-size:10pt}
 }
+.content-preview{padding:16px;background:#eff7f8;border-radius:14px}
+.content-preview img{width:100%;max-height:230px;object-fit:contain}
+.content-preview h2{margin:10px 0}
+.records>button{display:inline-flex}
+.metric{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:baseline;border-bottom:1px solid var(--line);padding:10px 0;font-size:14px}
+.metric strong{font-size:17px;font-variant-numeric:tabular-nums;color:var(--teal)}
