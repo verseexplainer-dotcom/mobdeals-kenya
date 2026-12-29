@@ -38,6 +38,7 @@
         <button type="button" id="orders" hidden>Orders</button>
         <button type="button" id="followups" hidden>Follow-ups</button>
         <button type="button" id="reports" hidden>Reports</button>
+        <button type="button" id="staff" hidden>Staff &amp; activity</button>
         <button type="button" id="bulk" disabled>Bulk edit</button>
       </div>
       <div class="bar">
@@ -45,6 +46,7 @@
         <button type="button" id="low" aria-pressed="false">Low stock</button>
       </div>
     </section>
+    <div id="inventory-controls">
     <div class="tools">
       <label class="search"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
         <input type="search" id="query" aria-label="Search inventory" placeholder="Search model, brand or SKU" autocomplete="off"></label>
@@ -54,6 +56,7 @@
     <div class="results"><p role="status" id="count"></p><select aria-label="Sort products" id="sort"><option value="name">Name A–Z</option><option value="recent">Recently edited</option></select></div>
     <div id="list"></div>
     <button id="more">Show more products</button>
+    </div>
   </section>
 </main>
 <template id="row"><form class="item">

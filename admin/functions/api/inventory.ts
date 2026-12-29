@@ -1,3 +1,4 @@
+import { access, emailAddress } from '../../../server/inventory/permissions.ts';
 import { operations } from '../../../server/inventory/operations.ts';
 import { account } from '../../../server/account/handler.ts';
 import { readObject } from '../../../server/http/body.ts';
@@ -30,15 +31,18 @@ export async function inventory(request: Request, env: PagesEnv & { ADMIN_EMAIL?
     const { action } = body;
     if (action === 'logout') return await auth({ action });
     if (action === 'code' || action === 'verify') {
-      if (typeof body.email !== 'string' || body.email.trim().toLowerCase() !== owner) return reply(403);
-      return await auth({ action, email: owner, code: body.code });
+      const email=emailAddress(body.email);
+      if (!await access(env,owner,email,action,fetchImpl)) return reply(403);
+      return await auth({ action, email, code: body.code });
     }
     if (!managed && action !== 'list' && action !== 'save') return reply(400);
     const session = await auth({ action: 'session' });
     if (!session.ok) return reply(503);
-    if ((await session.json() as {email?: string}).email !== owner) return reply(401);
+    const actor=emailAddress((await session.json() as {email?: string}).email);
+    const role=await access(env,owner,actor,action,fetchImpl);
+    if (!role) return reply(401);
     if (managed) {
-      const { status, data } = await operations(env, body, owner, fetchImpl);
+      const { status, data } = await operations(env, body, actor, fetchImpl, role);
       return reply(status, data);
     }
     if (action === 'save') return reply(await saveInventory(env, body, fetchImpl));

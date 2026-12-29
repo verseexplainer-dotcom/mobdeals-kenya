@@ -122,6 +122,13 @@ export function salesTools({ $,api,fields,open,field,button,element,run,values,a
     fields.append(element('p','Profit uses discounted goods and unit costs at order creation. It excludes tax, delivery and orders missing any unit cost.'));
     group('Manual payment entries this month',[['Received',money(cash.received)],['Refunded',money(cash.refunded)],['Net receipts',money(cash.net)]]);
     if (top.length) group('Top items by confirmed units',top.map(r=>[r.name,r.units]));
+    const exportSummary=button('Download report',()=>{
+      const data=JSON.stringify({month,stock,quotes,orders,cash,margin,top},null,2);
+      const url=URL.createObjectURL(new Blob([data],{type:'application/json'}));
+      const link=element('a');link.href=url;link.download='mobdeals-'+month+'.json';link.click();
+      setTimeout(()=>URL.revokeObjectURL(url),1000);
+    });
+    fields.append(exportSummary);
   }
   $('orders').onclick=()=>run(()=>orders());
   $('followups').onclick=()=>run(()=>notes());
