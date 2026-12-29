@@ -247,7 +247,7 @@ export function catalogueTools({ $, api, toast, refresh }) {
   };
   staffTools({ $,api,fields,open,field,element,button,run,values });
   contentTools({ $,api,open,field,fields,values,element,button,run,compress,media:()=>data.media });
-  quotationTools({ $,api,fields,open,field,button,element,run,values });
+  quotationTools({ $,api,fields,open,field,button,element,run,values,toast });
   return {
     setData(next) {
       data = next;
@@ -256,6 +256,7 @@ export function catalogueTools({ $, api, toast, refresh }) {
       $('low').parentNode.hidden=!inventory;
       $('dashboard').querySelector('h1').textContent=inventory ? 'Inventory' : next.role==='sales' ? 'Sales' : 'Content';
       $('staff').hidden=!next.staff;
+      $('settings').hidden=!next.quotations || next.role!=='owner';
       $('orders').hidden = $('followups').hidden = !next.sales;
       $('reports').hidden=!next.sales || next.role!=='owner';
       $('content').hidden = !next.content;

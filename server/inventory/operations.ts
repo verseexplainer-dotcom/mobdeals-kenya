@@ -1,7 +1,7 @@
 import { emailAddress, type Role } from './permissions.ts';
 import { salesInput } from './sales.ts';
 import { contentPayload } from './content.ts';
-import { quotePayload } from './quotations.ts';
+import { customerDetails, documentDefaults, quotePayload } from './quotations.ts';
 import { batchError, slugPattern } from '../../admin/public/products.js';
 import type { PagesEnv } from '../http/runtime.ts';
 import { rpc } from './catalog.ts';
@@ -46,6 +46,23 @@ export async function operations(env: PagesEnv, body: Record<string, unknown>, a
     catch { return invalid('Check dates, amounts, delivery details and required fields.'); }
     const args='doc' in input.args ? {...input.args,operator_email:actor} : input.args;
     return ok({result:await call(input.name,args)});
+  }
+  if (quotations && action==='customerSave') {
+    if (typeof body.id!=='string' || !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(body.id)) return invalid();
+    let details,previous;
+    try {
+      details=customerDetails(body.customer as Record<string,unknown>);
+      previous=body.previous===null ? null : customerDetails(body.previous as Record<string,unknown>);
+    } catch { return invalid('Check the customer name, type and email.'); }
+    return ok({id:await call('customer_save',{customer_key:body.id,details,previous,operator_email:actor})});
+  }
+  if (quotations && action==='settingsRead') return ok({settings:await call('document_settings',{})});
+  if (quotations && role==='owner' && action==='settingsSave') {
+    if (!Number.isSafeInteger(body.revision) || Number(body.revision)<0) return invalid();
+    let details;
+    try { details=documentDefaults(body.settings as Record<string,unknown>); }
+    catch { return invalid('Check validity, VAT and the length of your terms.'); }
+    return ok({revision:await call('settings_save',{expected:body.revision,details,operator_email:actor})});
   }
   if (quotations && action === 'quoteRead') {
     const { id, customerId, q, kind, offset } = body;

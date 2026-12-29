@@ -29,7 +29,7 @@ export function salesTools({ $,api,fields,open,field,button,element,run,values,a
   async function orders(customerId,q='',offset=0) {
     const rows=await read({customerId,q,offset});
     open('Orders','',null);
-    bar(button('+ Manual order',()=>edit({},true)),action('Follow-ups',()=>notes()));
+    bar(action('+ Manual order',()=>edit({},true)),action('Follow-ups',()=>notes()));
     const query=field('lookup','Find by reference or customer',q);
     fields.append(action('Search',()=>orders(customerId,query.value)));
     for (const r of rows) {
