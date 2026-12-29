@@ -127,3 +127,7 @@ body>.quote-sheet{display:none}
   .quote-sheet tr,.quote-sheet>div{break-inside:avoid}
   .quote-sheet table{font-size:10pt}
 }
+.content-preview{padding:16px;background:#eff7f8;border-radius:14px}
+.content-preview img{width:100%;max-height:230px;object-fit:contain}
+.content-preview h2{margin:10px 0}
+.records>button{display:inline-flex}

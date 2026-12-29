@@ -1,3 +1,4 @@
+import { contentPayload } from './content.ts';
 import { quotePayload } from './quotations.ts';
 import { batchError, slugPattern } from '../../admin/public/products.js';
 import type { PagesEnv } from '../http/runtime.ts';
@@ -9,6 +10,18 @@ export async function operations(env: PagesEnv, body: Record<string, unknown>, o
   const media = env.SUPABASE_URL + '/storage/v1/object/public/product-images/';
   const invalid = (message = 'Check your entries') => ({ status: 400, data: { message } });
   const ok = (data: object) => ({ status: 200, data });
+  const content = env.CONTENT_ENABLED === 'true';
+  if (content && action === 'contentList') {
+    const { offset } = body;
+    if (offset != null && (!Number.isSafeInteger(offset) || Number(offset)<0)) return invalid();
+    return ok({ rows: await call('content_history',{params:{slug,offset}}) });
+  }
+  if (content && action === 'contentSave') {
+    let doc;
+    try { doc=contentPayload(body.doc as Record<string,unknown>); }
+    catch { return invalid('Check slug, text length, schedule and paired link label and shop path.'); }
+    return ok({ revision:await call('content_save',{doc,editor:owner}) });
+  }
   const quotations = env.QUOTATIONS_ENABLED === 'true';
   if (quotations && action === 'quoteRead') {
     const { id, customerId, q, kind, offset } = body;
@@ -27,7 +40,7 @@ export async function operations(env: PagesEnv, body: Record<string, unknown>, o
     const { q, category, stock, state, sort, offset } = body;
     if ([q,category,stock,state,sort].some(v => v != null && (typeof v !== 'string' || v.length > 250)) ||
       (offset != null && (!Number.isSafeInteger(offset) || Number(offset) < 0))) return invalid();
-    return ok({ ...await call('catalogue_admin', { params: { q, category, stock, state, sort, offset } }), media, managed: true, quotations });
+    return ok({ ...await call('catalogue_admin', { params: { q, category, stock, state, sort, offset } }), media, managed: true, quotations, content });
   }
   if (action === 'product' && typeof slug === 'string' && slugPattern.test(slug)) {
     const product = await call('catalogue_admin', { params: { slug } });

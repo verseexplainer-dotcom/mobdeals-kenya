@@ -1,4 +1,5 @@
 ---
+import Publications from '@components/home/Publications.astro';
 import BaseLayout from '@layouts/BaseLayout.astro';
 import CategoryRail from '@components/home/CategoryRail.astro';
 import ShopHero from '@components/home/ShopHero.astro';
@@ -30,6 +31,7 @@ const chat = 'https://wa.me/' + siteConfig.whatsappNumber + '?text=' + encodeURI
   description: 'Shop laptops, smartphones, printers, monitors and electronics from MobDeals Kenya. Visit our Nairobi CBD store or arrange countrywide delivery.'
 }}>
   <ShopHero />
+  {import.meta.env.PUBLIC_CONTENT_ENABLED === 'true' && <Publications site="shop" />}
   <div class="container-xl shop-home">
     <section aria-labelledby="categories-title" id="categories">
       <div class="section-head">

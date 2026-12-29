@@ -1,4 +1,5 @@
 ---
+import Publications from '@components/home/Publications.astro';
 import '../styles/marketing.css';
 import { siteConfig } from '@config/site';
 import { getAllProducts, getProductBySlug, productCategories } from '@data/products';
@@ -59,6 +60,7 @@ const schema = {
       <Header client:load shop={shop} />
       <main id="main-content">
         <Hero shop={shop} />
+  {import.meta.env.PUBLIC_CONTENT_ENABLED === 'true' && <Publications site="marketing" />}
         <Services />
         <TopPicks client:visible products={picks} shop={shop} />
       </main>

@@ -1,3 +1,4 @@
+import { contentTools } from './content.js';
 import { quotationTools } from './quotes.js';
 import { batchError, columns, csvProducts, readCSV } from './products.js';
 
@@ -242,10 +243,12 @@ export function catalogueTools({ $, api, toast, refresh }) {
       commit.disabled = false;
     });
   };
+  contentTools({ $,api,open,field,fields,values,element,button,run,compress,media:()=>data.media });
   quotationTools({ $,api,fields,open,field,button,element,run,values });
   return {
     setData(next) {
       data = next;
+      $('content').hidden = !next.content;
       $('quotes').hidden = $('customers').hidden = !next.quotations;
     },
     decorate(form,p) {

@@ -1,0 +1,50 @@
+---
+interface Props { site: 'shop' | 'marketing' }
+const {site}=Astro.props;
+---
+<section data-publications={site} hidden aria-label="From MobDeals Kenya">
+  <template>
+    <article>
+      <img hidden loading="lazy" decoding="async" width="480" height="300" alt="" />
+      <div><h2></h2><p></p><a hidden></a></div>
+    </article>
+  </template>
+</section>
+<script>
+  type Card = {title:string; slug:string; body:string; kind:string; image:string; link:string; cta:string};
+  async function publications(root: HTMLElement) {
+    const site=root.dataset.publications;
+    const shop='https://shop.mobdeals.co.ke';
+    const endpoint=(site==='shop' ? '' : shop) + '/api/content?site=' + site;
+    const response=await fetch(endpoint,{credentials:'omit',signal:AbortSignal.timeout(4500)});
+    if (response.status!==200) return;
+    const rows:Card[]=await response.json();
+    for (const row of rows) {
+      const card=root.querySelector('template')!.content.firstElementChild!.cloneNode(true) as HTMLElement;
+      card.querySelector('h2')!.textContent=row.title;
+      card.querySelector('p')!.textContent=row.body;
+      const img=card.querySelector('img')!;
+      if (row.image) { img.src=row.image; img.hidden=false; }
+      const a=card.querySelector('a')!;
+      const story=['article','page'].includes(row.kind);
+      if (story || row.link) {
+        a.href=story ? endpoint+'&slug='+encodeURIComponent(row.slug) : shop+row.link;
+        a.textContent=story ? 'Read more →' : row.cta;
+        a.hidden=false;
+      }
+      root.append(card);
+    }
+    root.hidden=!rows.length;
+  }
+  document.querySelectorAll<HTMLElement>('[data-publications]').forEach(root=>void publications(root).catch(()=>{}));
+</script>
+<style>
+  [hidden]{display:none!important}
+  section{width:min(1120px,92%);margin:1.5rem auto;display:grid;gap:1rem}
+  article{display:flex;flex-wrap:wrap;background:white;color:#061b2b;border-radius:1.5rem;overflow:hidden}
+  article img{width:100%;object-fit:contain;max-height:240px;flex:1 1 270px;min-width:0}
+  article div{flex:2 1 320px;min-width:0;padding:clamp(20px,4vw,42px);overflow-wrap:anywhere}
+  h2{font-weight:750;letter-spacing:-.04em;font-size:clamp(1.5rem,3vw,2.35rem);line-height:1.1}
+  p{white-space:pre-line;margin:.75rem 0;line-height:1.55}
+  a{display:inline-flex;align-items:center;min-height:44px;font-weight:700;color:#006365}
+</style>
