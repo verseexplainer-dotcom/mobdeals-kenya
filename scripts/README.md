@@ -2,6 +2,17 @@
 
 Project automation scripts belong here. Keep scripts repeatable and safe for local development.
 
+## Storefront photos
+
+After reviewing a catalog import, run the matching command from the project root:
+
+```sh
+node scripts/import-product-media.mjs output/logs/product-drop-upload-manifest.json
+node scripts/import-product-media.mjs output/logs/product-batch-upload-manifest.json
+```
+
+Each command converts only the mapped photos from the local `product drop/` into optimized WebPs under `public/product-images/`, preserving storage keys. Include those WebPs with the catalog change, not the raw drop. Run `npm run build` before publishing. Missing mapped primary photos block the build; missing secondary photos stay out of galleries and search metadata until restored. Supabase uploads are separate from this static copy.
+
 ## Cloudflare Pages build variables
 
 Check the public build variables for both existing Pages projects:

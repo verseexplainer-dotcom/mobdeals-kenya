@@ -10,7 +10,7 @@ The production target is intentionally lean:
 
 - Frontend hosting: Cloudflare Pages on the Cloudflare free tier.
 - Data and media: Supabase free tier, using public anon client access only where browser code needs it.
-- Product media: Supabase Storage public bucket `product-images`; committed files in `public/images` are limited to storefront branding and homepage assets.
+- Product media: Cloudflare Pages serves optimized catalog photos from `public/product-images`. Supabase Storage keeps the original object keys for syncing and staff uploads.
 - Runtime model: static Astro output in `dist`; no global SSR.
 - Container package: GitHub Container Registry image for portable static serving, separate from the primary Cloudflare Pages frontend.
 
@@ -69,7 +69,7 @@ Regenerate catalog data after workbook updates:
 python3 scripts/import_mobdeals_products.py
 ```
 
-The generated product module is `src/data/products.ts`. Keep the source CSV and categorized image drop local unless a separate import package is intentionally needed. The `product drop/` directory is ignored; product media is synced to the public Supabase Storage bucket `product-images`.
+The generated product module is `src/data/products.ts`. Keep the source CSV and `product drop/` local. After each import, [prepare the Pages photos](scripts/README.md#storefront-photos) and include the optimized files with the catalog change. The storefront build does not need to download photos from Supabase.
 
 Committed files under `public/images` are for storefront branding and homepage visuals. Browser code must only use public Supabase anon credentials.
 

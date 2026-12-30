@@ -13,7 +13,7 @@ MobDeals Kenya is a static-first Astro ecommerce frontend optimized for Cloudfla
 
 - The storefront catalog is generated in `src/data/products.ts`; `scripts/import_mobdeals_products.py` imports the original categorized catalog and `scripts/import_product_batch.py` merges flat incoming product batches.
 - The current generated catalog contains 357 listings across laptops, desktops, smartphones, tablets, printers, monitors, projectors, software, UPS, and related hardware.
-- Committed files under `public/images` are branding and homepage assets; product media is served from Supabase Storage.
+- Committed files under `public/images` are branding and homepage assets. Cloudflare Pages serves catalog photos directly from `public/product-images`, optimized from reviewed upload manifests by `scripts/import-product-media.mjs`. The static storefront does not rely on Supabase bandwidth for those photos.
 - Raw source-image drops such as `product drop/` stay local and ignored.
 - Supabase Storage remains available for product media through the free-tier `product-images` bucket.
 - Browser-side Supabase access must use public anon credentials only. Service role keys and privileged credentials must not reach frontend code or public Cloudflare Pages variables.

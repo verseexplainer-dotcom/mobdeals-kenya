@@ -636,7 +636,7 @@ def render_products_ts(categories: list[dict[str, str]], products: list[dict[str
     return "\n".join(
         [
             "import type { Product, ProductCategory } from '@lib/products';",
-            "import { supabaseStorageImage } from '@lib/utils';",
+            "import { catalogueImages } from '@lib/products/catalogue-images';",
             "",
             f"// Generated from {source.name} and product drop images. Re-run scripts/import_mobdeals_products.py after source updates.",
             f"export const productCategories: ProductCategory[] = {ts_literal(categories)};",
@@ -645,10 +645,7 @@ def render_products_ts(categories: list[dict[str, str]], products: list[dict[str
             "",
             "export const products: Product[] = catalogProducts.map((product) => ({",
             "  ...product,",
-            "  images: product.images.map((image) => ({",
-            "    ...image,",
-            "    src: image.storageKey ? supabaseStorageImage(image.storageKey) : image.src",
-            "  }))",
+            "  images: catalogueImages(product.images)",
             "}));",
             "",
             "export function getAllProducts(): Product[] {",
