@@ -120,7 +120,7 @@ async function load(append = false) {
     if (id !== requestId) return;
     if (error.status === 401) signIn();
     else {
-      notice.textContent = 'Could not load inventory. Check your connection.';
+      notice.textContent = error.status === 503 ? error.message : 'Could not load inventory. Check your connection.';
       $('retry').hidden = false;
     }
   } finally {

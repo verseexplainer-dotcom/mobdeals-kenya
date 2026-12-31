@@ -1,4 +1,4 @@
-import { rpc, type PublishedChange } from '../../server/inventory/catalog.ts';
+import { rpc, shopMedia, type PublishedChange } from '../../server/inventory/catalog.ts';
 import { isAllowedHost } from '../../server/http/security.ts';
 import type { PagesContext } from '../../server/http/runtime.ts';
 import { getPolicyIndex } from '../../server/chat/catalog.ts';
@@ -44,7 +44,7 @@ export async function onRequestGet({ env,request,next }: Context) {
     if (!row?.detail) return next();
     const shell = await env.ASSETS.fetch(new Request(new URL('/catalogue-item',url)));
     if (!shell.ok) throw Error();
-    return new Response(renderProduct(await shell.text(),row),{headers:{
+    return new Response(renderProduct(await shell.text(),shopMedia(row,env)),{headers:{
       'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'
     }});
   } catch {

@@ -74,3 +74,20 @@ test('live edits override imports without mutating the shared catalogue or quoti
   assert.equal(orderSummary([{ slug, quantity: 1 }], latest.products), null);
   assert.match(orderSummary([{ slug, quantity: 2 }], [{ ...changed, inStock: true }]), /54,000/);
 });
+
+test('a restricted backend pauses sign-in and edits without leaking provider details or sending mail', async () => {
+  for (const body of [{action:'code', email:owner}, {action:'verify', email:owner, code:'123456'}, edit]) {
+    let requests = 0;
+    const response = await post(body, async url => {
+      assert.ok(url.startsWith(env.SUPABASE_URL + '/'));
+      requests++;
+      return new Response('private account details', {status:402});
+    });
+    assert.equal(requests, 1);
+    assert.equal(response.status, 503);
+    const error = await response.json();
+    assert.equal(error.code, 'service_restricted');
+    assert.match(error.message, /usage limit/);
+    assert.doesNotMatch(error.message, /private/);
+  }
+});

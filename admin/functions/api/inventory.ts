@@ -21,12 +21,24 @@ export async function inventory(request: Request, env: PagesEnv & { ADMIN_EMAIL?
 
   // Reuse the shop's verified email flow, rate limits and host-only HttpOnly
   // cookie. Never forward arbitrary customer-account actions from this host.
-  const auth = (payload: object) => account(new Request(request.url, {
-    method: 'POST', headers: { origin, 'Content-Type': 'application/json',
-      cookie: request.headers.get('cookie') ?? '',
-      'cf-connecting-ip': request.headers.get('cf-connecting-ip') ?? '' },
-    body: JSON.stringify(payload)
-  }), env, trace, fetchImpl);
+  const restricted = () => reply(503, {
+    code: 'service_restricted',
+    message: 'Admin access is temporarily paused because the service reached its usage limit. Try again after service is restored.'
+  });
+  const auth = async (payload: Record<string, unknown>) => {
+    let paused = false;
+    const result = await account(new Request(request.url, {
+      method: 'POST', headers: { origin, 'Content-Type': 'application/json',
+        cookie: request.headers.get('cookie') ?? '',
+        'cf-connecting-ip': request.headers.get('cf-connecting-ip') ?? '' },
+      body: JSON.stringify(payload)
+    }), env, trace, async (input, init) => {
+      const response = await fetchImpl(input, init);
+      if (response.status === 402 && typeof input === 'string' && input.startsWith(env.SUPABASE_URL + '/')) paused = true;
+      return response;
+    });
+    return paused && payload.action !== 'logout' ? restricted() : result;
+  };
   try {
     const { action } = body;
     if (action === 'logout') return await auth({ action });
@@ -37,7 +49,7 @@ export async function inventory(request: Request, env: PagesEnv & { ADMIN_EMAIL?
     }
     if (!managed && action !== 'list' && action !== 'save') return reply(400);
     const session = await auth({ action: 'session' });
-    if (!session.ok) return reply(503);
+    if (!session.ok) return session;
     const actor=emailAddress((await session.json() as {email?: string}).email);
     const role=await access(env,owner,actor,action,fetchImpl);
     if (!role) return reply(401);
@@ -51,6 +63,7 @@ export async function inventory(request: Request, env: PagesEnv & { ADMIN_EMAIL?
       ({ slug, name, id, category, condition, priceKes, inStock, revision, updated,
         display: specsSummary.find(spec => spec.startsWith('Display: '))?.slice(9) })) });
   } catch (error) {
+    if (error instanceof Error && 'status' in error && error.status === 402) return restricted();
     if (managed && error instanceof Error && 'status' in error && [400,409].includes(Number(error.status))) return reply(Number(error.status));
     return reply(503);
   }
