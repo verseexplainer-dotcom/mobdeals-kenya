@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
@@ -273,6 +273,11 @@ export async function buildCommerceIndexes({ write = true } = {}) {
 
   if (write) {
     await mkdir(generatedDir, { recursive: true });
+    const photos = await readdir(path.join(rootDir, 'public/product-images'), { recursive: true, withFileTypes: true });
+    const keys = photos.filter(file => file.isFile() && file.name.endsWith('.webp'))
+      .map(file => path.relative(path.join(rootDir, 'public/product-images'), path.join(file.parentPath, file.name)).split(path.sep).join('/'))
+      .sort();
+    await writeFile(path.join(generatedDir, 'shop-photos.mjs'), `export const shopPhotos = new Set(${JSON.stringify(keys)});\n`);
     // Pages' bundled Wrangler cannot parse JSON import attributes. Node ESM
     // requires them, so emit a portable ESM entry point for both runtimes.
     await Promise.all([

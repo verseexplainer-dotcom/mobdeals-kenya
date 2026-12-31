@@ -1,3 +1,4 @@
+import { shopPhotos } from '../generated/shop-photos.mjs';
 import { getCatalogIndex, getCatalogProductBySlug } from '../chat/catalog.ts';
 import type { PagesEnv } from '../http/runtime.ts';
 
@@ -78,12 +79,25 @@ export interface PublishedChange {
   images?: string[];
 }
 
+// A price change must not move existing photos back onto metered Storage.
+// Newly uploaded objects have no Pages copy until a later media import.
+export function shopMedia(row: PublishedChange, env: PagesEnv): PublishedChange {
+  if (!row.detail || !env.SUPABASE_URL) return row;
+  const base = env.SUPABASE_URL + '/storage/v1/object/public/product-images/';
+  const photo = (src: string) => {
+    if (!src?.startsWith(base)) return src;
+    const key = src.slice(base.length);
+    return shopPhotos.has(key) ? 'https://shop.mobdeals.co.ke/product-images/' + key : src;
+  };
+  return { ...row, detail: { ...row.detail, image: photo(row.detail.image) }, images: row.images?.map(photo) };
+}
+
 async function publishedCatalog(env: PagesEnv, backend: typeof fetch) {
   const changes: PublishedChange[] = await rpc(env, 'catalogue_changes', {}, backend);
   const base = getCatalogIndex();
   const bySlug = new Map(base.products.map(p => [p.slug,p]));
   for (const row of changes) {
-    const { slug, detail, priceKes, inStock } = row;
+    const { slug, detail, priceKes, inStock } = shopMedia(row, env);
     const original = bySlug.get(slug);
     if (!row.visible) { bySlug.delete(slug); continue; }
     const product = detail ? {

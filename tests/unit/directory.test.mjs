@@ -20,7 +20,7 @@ test('customer fields use the quotation validation rules and ignore unknown prop
 test('only the owner can save defaults and only sales or the owner can create contacts',async()=>{
   const env={QUOTATIONS_ENABLED:'true',SUPABASE_SERVICE_ROLE_KEY:'mock',SUPABASE_URL:'https://mock.invalid'};
   const call=(role,action)=>operations(env,{action,settings:defaults,revision:0,id:crypto.randomUUID(),previous:null,
-    customer:{name:'Example',type:'Company'}},'real@example.test',(url,init)=>{
+    customer:{name:'Example',type:'Company'}},'real@example.test',(_url,init)=>{
     assert.equal(JSON.parse(init.body).operator_email,'real@example.test');
     return Response.json(1);
   },role);
