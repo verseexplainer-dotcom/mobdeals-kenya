@@ -251,7 +251,8 @@ import { siteConfig } from '@config/site';
     if (checkout) {
       // Even opening in another tab must not send a stale quoted amount.
       checkout.href = enquiryHref(items);
-      checkout.textContent = blocked ? 'ASK ABOUT STOCK ON WHATSAPP' : 'CONFIRM ORDER ON WHATSAPP';
+      checkout.textContent = blocked ? 'ASK ABOUT STOCK ON WHATSAPP' :
+        inventory?.snapshotDate ? 'CHECK PRICE ON WHATSAPP' : 'CONFIRM ORDER ON WHATSAPP';
       checkout.setAttribute('aria-disabled', String(items.length === 0));
       checkout.classList.toggle('pointer-events-none', items.length === 0);
       checkout.classList.toggle('opacity-50', items.length === 0);
@@ -340,9 +341,10 @@ import { siteConfig } from '@config/site';
       const blocked = items.some(unavailable);
       if (status) status.textContent = !inventory ? 'Live prices unavailable. Ask us for a quote on WhatsApp.' :
         blocked ? 'An item is out of stock. Remove it or ask about availability.' :
+        inventory.snapshotDate ? 'Last known prices. Confirm price and stock on WhatsApp.' :
         changed ? 'Prices changed. Please review your updated total before continuing.' : '';
       if (!openWhatsApp || changed) return;
-      if (inventory && !blocked) {
+      if (inventory && !inventory.snapshotDate && !blocked) {
         sendCopy();
         location.assign(checkoutHref(items));
       } else location.assign(enquiryHref(items));

@@ -637,6 +637,7 @@ def render_products_ts(categories: list[dict[str, str]], products: list[dict[str
         [
             "import type { Product, ProductCategory } from '@lib/products';",
             "import { catalogueImages } from '@lib/products/catalogue-images';",
+            "import { withSavedOffer } from './inventory-snapshot';",
             "",
             f"// Generated from {source.name} and product drop images. Re-run scripts/import_mobdeals_products.py after source updates.",
             f"export const productCategories: ProductCategory[] = {ts_literal(categories)};",
@@ -644,7 +645,7 @@ def render_products_ts(categories: list[dict[str, str]], products: list[dict[str
             f"const catalogProducts: Product[] = {ts_literal([normalize_refurbished_copy(product) for product in products])};",
             "",
             "export const products: Product[] = catalogProducts.map((product) => ({",
-            "  ...product,",
+            "  ...withSavedOffer(product),",
             "  images: catalogueImages(product.images)",
             "}));",
             "",

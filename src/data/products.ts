@@ -1,5 +1,6 @@
 import type { Product, ProductCategory } from '@lib/products';
 import { catalogueImages } from '@lib/products/catalogue-images';
+import { withSavedOffer } from './inventory-snapshot';
 
 // Generated from products_for_supabase.csv and product drop images. Re-run scripts/import_mobdeals_products.py after source updates.
 export const productCategories: ProductCategory[] = [
@@ -45428,7 +45429,7 @@ const catalogProducts: Product[] = [
 ];
 
 export const products: Product[] = catalogProducts.map((product) => ({
-  ...product,
+  ...withSavedOffer(product),
   images: catalogueImages(product.images)
 }));
 

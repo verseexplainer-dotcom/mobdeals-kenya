@@ -2,18 +2,27 @@ import { formatProductPrice } from './products/format';
 
 type Detail = { name: string; brand: string; condition: string; specs: string; image: string; compareAtKes: number | null; featured: boolean };
 type Offer = { detail?: Detail; price: number; inStock: boolean; category: string };
-export type Inventory = Map<string, Offer>;
+export type Inventory = Map<string, Offer> & { snapshotDate?: string };
+let lastVerified: Inventory | undefined;
 const money = (amount: number) => formatProductPrice({ amount, currency: 'KES' });
 
 export async function fetchInventory(): Promise<Inventory> {
   const response = await fetch('/api/inventory', { cache: 'no-store', signal: AbortSignal.timeout(5000) });
   if (!response.ok) throw new Error('Inventory unavailable');
-  const rows: [string, number, boolean, string, Detail?][] = await response.json();
-  if (!Array.isArray(rows)) throw new Error('Empty inventory');
-  return new Map(rows.map(([slug, price, inStock, category, detail]) => {
+  const payload = await response.json();
+  const live = Array.isArray(payload);
+  const rows: [string, number, boolean, string, Detail?][] = live ? payload : payload.offers;
+  if (!Array.isArray(rows) || !rows.length) throw new Error('Empty inventory');
+  const inventory: Inventory = new Map(rows.map(([slug, price, inStock, category, detail]) => {
     if (!Number.isSafeInteger(price) || price < 1 || typeof inStock !== 'boolean') throw new Error('Invalid offer');
     return [slug, { price, inStock, category, detail }];
   }));
+  if (live) {
+    lastVerified = inventory;
+    return inventory;
+  }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(payload.snapshotDate)) throw new Error('Invalid snapshot');
+  return Object.assign(new Map(lastVerified ?? inventory), { snapshotDate: payload.snapshotDate });
 }
 
 let current: Inventory | undefined;
@@ -52,8 +61,8 @@ export function applyCard(card: HTMLElement) {
   card.dataset.price = String(price);
   card.querySelector('strong')!.textContent = money(price);
   const stock = card.querySelector<HTMLElement>('[data-stock]')!;
-  stock.textContent = inStock ? 'In stock' : 'Out of stock';
-  stock.classList.toggle('available', inStock);
+  stock.textContent = !inStock ? 'Out of stock' : current.snapshotDate ? 'Check availability' : 'In stock';
+  stock.classList.toggle('available', inStock && !current.snapshotDate);
   const saving = card.querySelector<HTMLElement>('.saving');
   if (saving) {
     saving.textContent = '−' + percent + '%';
@@ -65,7 +74,7 @@ export function applyCard(card: HTMLElement) {
   if (home) card.hidden = !inStock || (home.getAttribute('aria-labelledby') === 'budget-title' && price >= 25000);
 }
 
-function updateDetail(panel: HTMLElement, offer?: Offer) {
+function updateDetail(panel: HTMLElement, offer?: Offer, snapshotDate?: string) {
   const button = panel.querySelector<HTMLButtonElement>('[data-cart-add]')!;
   const link = panel.querySelector<HTMLAnchorElement>('.purchase-actions a')!;
   const product = JSON.parse(button.dataset.cartProduct!);
@@ -74,12 +83,14 @@ function updateDetail(panel: HTMLElement, offer?: Offer) {
   const available = Boolean(offer?.inStock);
   // If a refresh fails, never re-enable an item already known to be sold out.
   button.disabled = button.hidden = offer ? !available : Boolean(button.hidden);
-  stock.classList.toggle('unavailable', !available);
-  stock.textContent = !offer ? 'Check availability' : available ? 'In stock' : 'Out of stock';
-  note.textContent = !offer ? 'Live price and stock unavailable. Please confirm on WhatsApp.' :
+  const confirm = !offer || (available && Boolean(snapshotDate));
+  stock.classList.toggle('unavailable', !available || confirm);
+  stock.textContent = confirm ? 'Check availability' : available ? 'In stock' : 'Out of stock';
+  note.textContent = snapshotDate ? 'Last known price. Confirm price and stock on WhatsApp.' :
+    !offer ? 'Live price and stock unavailable. Please confirm on WhatsApp.' :
     available ? 'In stock. Confirm current availability and delivery timing before payment.' : 'Ask when this item will be back in stock.';
-  link.textContent = !offer ? 'Check on WhatsApp ↗' : available ? 'Order on WhatsApp ↗' : 'Ask about restocking ↗';
-  const message = !offer ? 'Please confirm price and availability for ' + product.name :
+  link.textContent = confirm ? 'Check on WhatsApp ↗' : available ? 'Order on WhatsApp ↗' : 'Ask about restocking ↗';
+  const message = !offer || confirm ? 'Please confirm price and availability for ' + product.name :
     available ? 'I would like to order ' + product.name + ' (' + money(offer.price) + ')' :
       'When will ' + product.name + ' be back in stock?';
   const url = new URL(link.href);
@@ -102,7 +113,8 @@ function updateDetail(panel: HTMLElement, offer?: Offer) {
   const schema = document.querySelector('[data-product-schema]')!;
   const data = JSON.parse(schema.textContent!);
   data.offers.price = price;
-  data.offers.availability = 'https://schema.org/' + (available ? 'InStock' : 'OutOfStock');
+  if (confirm) delete data.offers.availability;
+  else data.offers.availability = 'https://schema.org/' + (available ? 'InStock' : 'OutOfStock');
   schema.textContent = JSON.stringify(data);
   document.querySelectorAll<HTMLMetaElement>('meta[name="description"],meta[property="og:description"],meta[name="twitter:description"]')
     .forEach(meta => { meta.content = meta.content.replace(money(oldAmount), money(price)); });
@@ -117,7 +129,7 @@ export function initializeInventory() {
     pending = fetchInventory().catch(() => undefined);
     const inventory = await pending;
     pending = undefined;
-    if (panel) updateDetail(panel, inventory?.get(panel.dataset.detailSlug!));
+    if (panel) updateDetail(panel, inventory?.get(panel.dataset.detailSlug!), inventory?.snapshotDate);
     if (!inventory) {
       document.querySelectorAll('[data-stock]').forEach(stock => {
         if (stock.classList.contains('available')) {

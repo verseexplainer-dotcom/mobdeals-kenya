@@ -21,4 +21,8 @@ The admin lists the published catalogue from the same generated index used by th
 
 The public inventory endpoint only returns slug, price, stock and category. The shop refreshes data on page load and when it regains visibility. Cart checkout and the product WhatsApp action recheck inventory. The browser updates visible offers and product structured data. Static HTML and previews that do not run JavaScript still reflect the build-time catalogue. WhatsApp enquiries remain available if live verification fails.
 
+When the inventory-only RPC returns HTTP 402, the shop returns `{ snapshotDate, offers }` instead of the live array. Old clients reject this shape rather than quoting a stale total. New clients label prices as last known, respect sold-out items and send only unpriced WhatsApp enquiries. This does not enable admin writes, email orders or a fallback for the managed catalogue, where visibility may have changed. Each request tries live inventory first.
+
+Refresh `src/data/inventory-snapshot.ts` from a reviewed export of `select slug, price_kes, in_stock from public.inventory_latest() order by slug` when prices change or the catalogue is reimported. Replace the complete override list and export date together. The snapshot also sets the initial HTML prices; it is not a background sync.
+
 For rollback, disable admin access first. Disabling the shop flag reverts displayed values to the imported catalogue, so reconcile outstanding edits before doing this. The private ledger remains intact.
