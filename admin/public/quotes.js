@@ -8,7 +8,7 @@ const money = value => 'KSh ' + (value || 0).toLocaleString('en-KE');
 const amounts = q => [['Subtotal',q.subtotal],['Item discounts',-q.lineDiscounts],['Overall discount',-q.discount],
   ['VAT (' + q.vatBps/100 + '%)',q.tax],['Delivery',q.delivery],['Total',q.total]];
 
-export function quotationTools({ $, api, fields, open, field, button, element, run, values }) {
+export function quotationTools({ $, api, fields, open, field, button, element, run, values, toast }) {
   const read = async params => (await api('quoteRead',params)).result;
   const action = (text, task) => button(text, () => run(task));
   const bar = (...buttons) => {
@@ -21,10 +21,49 @@ export function quotationTools({ $, api, fields, open, field, button, element, r
     await preview(id);
   }
 
+  function contactInputs(customer,contact={}) {
+    for (const [key,label] of Object.entries(customerFields)) {
+      const type = key==='type' ? ['Individual','Company'] : key==='email' ? 'email' : 'text';
+      contact[key] = field(key,label,customer?.[key] ?? (key==='type'?'Individual':''),type,['name','type'].includes(key));
+      contact[key].maxLength = 300;
+    }
+  }
+
+  function customerForm(row) {
+    const id=row?.id ?? crypto.randomUUID();
+    open(row ? 'Edit customer' : 'New customer','Save customer',async()=>{
+      const customer=values();
+      await api('customerSave',{id,customer,previous:row?.contact ?? null});
+      toast('Customer saved');
+      await list('customers');
+    });
+    fields.append(element('p','Only enter the details you need. Changes here leave saved quotations and orders unchanged.'));
+    contactInputs(row?.contact);
+  }
+
+  async function settingsForm() {
+    const {settings:d}=await api('settingsRead');
+    open('Document settings','Save defaults',async()=>{
+      const {days,vat,...terms}=values();
+      if (!confirm('Apply these defaults to new quotations and manual orders?')) return;
+      await api('settingsSave',{revision:d.revision,settings:{...terms,days:Number(days),vatBps:vat==='' ? null : Math.round(Number(vat)*100)}});
+      toast('Defaults saved');
+      await settingsForm();
+    });
+    fields.append(element('p','Leave VAT blank to require an explicit rate on each document. Existing documents keep their saved amounts and terms.'));
+    const days=field('days','Quotation validity in days',d.days ?? 14,'number',true);
+    days.min=1;days.max=365;
+    const vat=field('vat','Default VAT %',d.vatBps==null ? '' : d.vatBps/100,'number');
+    vat.step='0.01';vat.inputMode='decimal';vat.max=100;
+    for (const [k,label] of Object.entries(terms)) field(k,label,d[k],'textarea').maxLength=k==='notes'?2000:1000;
+  }
+  $('settings').onclick=()=>run(settingsForm);
+
   async function list(kind='quotes',customerId) {
     const people = kind === 'customers';
     open(people ? 'Customers' : 'Quotations','',null);
-    bar(button('+ New quotation',()=>edit()), action(people ? 'Quotations' : 'Customers',()=>list(people ? 'quotes' : 'customers')));
+    const controls=bar(action('+ New quotation',()=>edit()), action(people ? 'Quotations' : 'Customers',()=>list(people ? 'quotes' : 'customers')));
+    if (people) controls.prepend(button('+ New customer',()=>customerForm()));
     const q = field('lookup',people ? 'Find customer' : 'Number or customer');
     const results = element('div'); results.className='wide records';
     let offset=0;
@@ -35,7 +74,7 @@ export function quotationTools({ $, api, fields, open, field, button, element, r
         const card = element('div');
         if (people) {
           card.append(element('strong',r.contact.name),element('p',[r.contact.type,r.contact.phone,r.contact.email].filter(Boolean).join(' · ')),
-            button('New quotation',()=>edit({customerId:r.id,customer:r.contact})),action('History',()=>list('quotes',r.id)));
+            button('Edit customer',()=>customerForm(r)),action('New quotation',()=>edit({customerId:r.id,customer:r.contact})),action('History',()=>list('quotes',r.id)));
           if (!$('orders').hidden) card.append(action('Enquiries',()=>sales.notes(r.id)),action('Orders',()=>sales.orders(r.id)));
         } else {
           card.append(action(r.number+' · '+r.name,()=>preview(r.id)),element('p',r.status+' · '+money(r.total)));
@@ -51,7 +90,11 @@ export function quotationTools({ $, api, fields, open, field, button, element, r
     await load();
   }
 
-  function edit(source={},manual=false) {
+  async function edit(source={},manual=false) {
+    if (!source.items) {
+      const {settings}=await api('settingsRead');
+      source={...settings,revision:0,validUntil:today(settings.days ?? 14),...source};
+    }
     const id = source.id || crypto.randomUUID();
     let customerId = source.customerId;
     const lines = new Map();
@@ -82,11 +125,7 @@ export function quotationTools({ $, api, fields, open, field, button, element, r
       })));
       if (!people.length) matches.textContent='No match. Enter new customer details below.';
     }),matches);
-    for (const [key,label] of Object.entries(customerFields)) {
-      const type = key==='type' ? ['Individual','Company'] : key==='email' ? 'email' : 'text';
-      contact[key] = field(key,label,source.customer?.[key] ?? (key==='type'?'Individual':''),type,['name','type'].includes(key));
-      contact[key].maxLength = 300;
-    }
+    contactInputs(source.customer,contact);
     if (!manual) field('issued','Issue date',source.issued ?? today(),'date',true);
     if (!manual) field('validUntil','Valid until',source.validUntil ?? today(14),'date',true);
     fields.append(element('h3','Items'));
@@ -172,9 +211,9 @@ export function quotationTools({ $, api, fields, open, field, button, element, r
     open(q.number,'',null);
     const controls=sheet(q);
     const b=q.business, c=q.customer;
-    controls.append(button('Duplicate',()=>edit({...q,id:null,number:null,revision:0,issued:today(),validUntil:today(14)})));
+    controls.append(action('Duplicate',()=>edit({...q,id:null,number:null,revision:0,issued:today(),validUntil:today(14)})));
     if (!$('orders').hidden && q.status==='accepted') controls.append(button('Convert to order',()=>sales.convert(q)));
-    if (q.status==='draft') controls.append(button('Edit draft',()=>edit(q)));
+    if (q.status==='draft') controls.append(action('Edit draft',()=>edit(q)));
     if (['draft','sent'].includes(q.status) && q.validUntil>=today()) {
       const message = [b.name+' · '+q.number,'Valid through '+q.validUntil,...q.items.map(l=>l.quantity+' × '+l.name+' · '+money(l.subtotal)),
         ...amounts(q).map(([label,value])=>label+' '+money(value)),q.payment,q.deliveryTerms,q.warranty,b.phone].filter(Boolean).join('\n');
